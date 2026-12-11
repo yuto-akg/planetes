@@ -1,0 +1,243 @@
+# Blender 版の回転映像（Cycles）。動きは tools/film_motion.json（three.js 版と共通）。
+# 使い方: blender -b -P tools/blender_film.py -- [--test フレーム番号] [--samples 64] [--start 0 --end 359]
+# 出力: _build/film_blender/fNNNN.png（背景は透明、床の影だけ残す。合成は ffmpeg で #f5f5f7 に重ねる）
+import bpy, bmesh, json, math, sys, os
+from mathutils import Vector, Matrix
+
+ROOT = 'C:/dev/PLANETES_Website'
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+def arg(name, default):
+    return type(default)(argv[argv.index(name) + 1]) if name in argv else default
+TEST = arg('--test', -1); SAMPLES = arg('--samples', 64)
+M = json.load(open(ROOT + '/tools/film_motion.json', encoding='utf-8'))
+FPS = M['fps']; N = round(M['duration'] * FPS)
+START = arg('--start', 0); END = arg('--end', N - 1)
+OUT = ROOT + '/_build/film_blender/'
+os.makedirs(OUT, exist_ok=True)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=ROOT + '/_build/planetes_mark1_r5.glb')
+keep = {'Shell', 'Base', 'Rotor'}
+for o in list(bpy.data.objects):
+    if o.name not in keep: bpy.data.objects.remove(o, do_unlink=True)
+sc = bpy.context.scene
+
+# ---- 素材（three.js 版の数値に合わせる。色は sRGB → linear） ----
+def lin(c):
+    c = c / 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+class NB:
+    def __init__(self, mat): self.t = mat.node_tree; self.n = self.t.nodes; self.l = self.t.links; self.x = -1400
+    def node(self, kind, **kw):
+        nd = self.n.new(kind); nd.location = (self.x, 0); self.x += 60
+        for k, v in kw.items():
+            if k.startswith('in_'): nd.inputs[k[3:].replace('_', ' ')].default_value = v
+            else: setattr(nd, k, v)
+        return nd
+    def link(self, a, b): self.l.new(a, b)
+    def math(self, op, a, b=None, clamp=False):
+        nd = self.node('ShaderNodeMath', operation=op, use_clamp=clamp)
+        for i, v in enumerate((a, b)):
+            if v is None: continue
+            if isinstance(v, (int, float)): nd.inputs[i].default_value = v
+            else: self.link(v, nd.inputs[i])
+        return nd.outputs[0]
+    def smooth(self, e0, e1, x):  # smoothstep
+        nd = self.node('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP')
+        nd.inputs['From Min'].default_value = e0; nd.inputs['From Max'].default_value = e1
+        self.link(x, nd.inputs['Value']); return nd.outputs[0]
+    def mix(self, a, b, f):  # a + (b - a) * f
+        return self.math('ADD', a if not isinstance(a, (int, float)) else a, self.math('MULTIPLY', self.math('SUBTRACT', b, a) if not (isinstance(a, (int, float)) and isinstance(b, (int, float))) else (b - a), f))
+
+def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, ring=False, matte_below=None, plate=False, env=1.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = NB(m); bsdf = b.n['Principled BSDF']
+    tc = b.node('ShaderNodeTexCoord'); sep = b.node('ShaderNodeSeparateXYZ'); b.link(tc.outputs['Object'], sep.inputs[0])
+    geo = b.node('ShaderNodeNewGeometry'); nsep = b.node('ShaderNodeSeparateXYZ'); b.link(geo.outputs['Normal'], nsep.inputs[0])
+    psep = b.node('ShaderNodeSeparateXYZ'); b.link(geo.outputs['Position'], psep.inputs[0])
+    X, Y, Nz, Zw = sep.outputs[0], sep.outputs[1], nsep.outputs[2], psep.outputs[2]
+    up = b.smooth(0.75, 0.95, Nz)
+    base = lin(color_hex)
+    if plate:
+        # 文字盤の表：細かい型押しの凹凸（つや消し）
+        noise = b.node('ShaderNodeTexNoise', in_Scale=2600.0, in_Detail=2.0)
+        b.link(tc.outputs['Object'], noise.inputs['Vector'])
+        bump = b.node('ShaderNodeBump', in_Strength=0.35, in_Distance=0.00008)
+        b.link(noise.outputs['Fac'], bump.inputs['Height']); b.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
+        bsdf.inputs['Base Color'].default_value = (base, base, base, 1)
+        bsdf.inputs['Roughness'].default_value = rough
+        bsdf.inputs['Coat Weight'].default_value = coat
+        bsdf.inputs['Coat Roughness'].default_value = 0.6
+        return m
+    # 上面：45° の筋（0.42 mm）。丸い縁（r < 31.9 mm）は筋なし
+    d = b.math('DIVIDE', b.math('ADD', X, Y), 0.42e-3 * math.sqrt(2))
+    wave = b.math('SINE', b.math('MULTIPLY', d, 2 * math.pi))
+    hm = up
+    if ring:
+        r = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', X, X), b.math('MULTIPLY', Y, Y)))
+        hm = b.math('MULTIPLY', hm, b.smooth(0.0316, 0.0322, r))
+    bump = b.node('ShaderNodeBump', in_Strength=0.5, in_Distance=0.00012)
+    b.link(b.math('MULTIPLY', wave, hm), bump.inputs['Height']); b.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
+    # 色：上面は暗く
+    col = b.math('MULTIPLY', base, b.mix(1.0, top_dark, up))
+    cc = b.node('ShaderNodeCombineColor'); [b.link(col, cc.inputs[i]) for i in range(3)]; b.link(cc.outputs[0], bsdf.inputs['Base Color'])
+    rough_o = b.math('ADD', rough, b.math('MULTIPLY', up, top_rough))
+    coat_o = b.math('MULTIPLY', coat, b.mix(side_coat, top_coat, up))
+    if matte_below is not None:
+        # 下側の縁の出っ張り（上・斜め上を向く面）だけつやを消す
+        low = b.math('SUBTRACT', 1.0, b.smooth(matte_below - 0.0015, matte_below + 0.0015, Zw))
+        edge = b.math('MULTIPLY', b.smooth(0.15, 0.35, Nz), low)
+        coat_o = b.math('MULTIPLY', coat_o, b.math('SUBTRACT', 1.0, edge))
+        rough_o = b.mix(rough_o, 0.85, edge)
+        b.link(b.math('SUBTRACT', 0.5, b.math('MULTIPLY', edge, 0.33)), bsdf.inputs['Specular IOR Level'])
+    b.link(rough_o, bsdf.inputs['Roughness']); b.link(coat_o, bsdf.inputs['Coat Weight'])
+    bsdf.inputs['Coat Roughness'].default_value = 0.42
+    return m
+
+shell_m = pla('Shell', 0x12, 0.6, 0.45, 0.08 / 1, 1.35, 0.6, 0.24, ring=True, matte_below=0.008)
+base_m = pla('Base', 0x12, 0.6, 0.45, 0.08, 1.35, 0.6, 0.24, matte_below=0.008)
+dial_m = pla('Dial', 0x07, 0.75, 0.08, 1, 1, 1, 0, plate=True)
+for o, mt in ((bpy.data.objects['Shell'], shell_m), (bpy.data.objects['Base'], base_m), (bpy.data.objects['Rotor'], dial_m)):
+    o.data.materials.clear(); o.data.materials.append(mt)
+    for p in o.data.polygons: p.use_smooth = True
+
+# 針：文字盤の三角の穴（CAD y 22.05〜26.9、頂点が外周側）を下から埋める赤い樹脂
+me = bpy.data.meshes.new('Needle'); bm = bmesh.new()
+tri = [(-2.33, 22.05), (2.33, 22.05), (0.0, 26.9)]
+z0, z1 = 0.0371, 0.03857
+vb = [bm.verts.new((x / 1000, y / 1000, z0)) for x, y in tri]; vt = [bm.verts.new((x / 1000, y / 1000, z1)) for x, y in tri]
+bm.faces.new(vt); bm.faces.new(list(reversed(vb)))
+for i in range(3): j = (i + 1) % 3; bm.faces.new((vb[i], vb[j], vt[j], vt[i]))
+bm.to_mesh(me); bm.free()
+needle = bpy.data.objects.new('Needle', me); sc.collection.objects.link(needle)
+nm = bpy.data.materials.new('Needle'); nm.use_nodes = True; nb = nm.node_tree.nodes['Principled BSDF']
+nb.inputs['Base Color'].default_value = (1.0, lin(0x5a), lin(0x45), 1); nb.inputs['Roughness'].default_value = 0.6
+nb.inputs['Emission Color'].default_value = (1.0, lin(0x2a), lin(0x1a), 1); nb.inputs['Emission Strength'].default_value = 0.12
+me.materials.append(nm)
+
+# 階層：本体（向き）→ 文字盤（針の向き）
+body = bpy.data.objects.new('Body', None); sc.collection.objects.link(body)
+dial = bpy.data.objects.new('DialRig', None); sc.collection.objects.link(dial); dial.parent = body
+for name in ('Shell', 'Base'): bpy.data.objects[name].parent = body
+for o in (bpy.data.objects['Rotor'], needle): o.parent = dial
+
+# ---- 床（影だけ写す）と光：three.js の撮影スタジオと同じ配置・明るさ ----
+bpy.ops.mesh.primitive_plane_add(size=3, location=(0, 0, 0)); floor = bpy.context.active_object
+floor.is_shadow_catcher = True
+floor.visible_glossy = False; floor.visible_diffuse = False; floor.visible_transmission = False   # 影だけ写し、本体には映り込まない
+fm = bpy.data.materials.new('Floor'); fm.use_nodes = True; fm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.9, 0.9, 0.9, 1)
+floor.data.materials.append(fm)
+
+def to_b(v): return Vector((v[0], -v[2], v[1]))   # three.js (Y 上) → Blender (Z 上)
+ENV_I = 1.8
+def panel(w, h, power, pos, color=(1, 1, 1)):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=to_b(pos)); p = bpy.context.active_object
+    p.scale = (w, h, 1)
+    p.rotation_euler = (Vector((0, 0, 0)) - p.location).to_track_quat('Z', 'Y').to_euler()
+    m = bpy.data.materials.new('Panel'); m.use_nodes = True; t = m.node_tree
+    for nd in list(t.nodes):
+        if nd.type != 'OUTPUT_MATERIAL': t.nodes.remove(nd)
+    em = t.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (*color, 1); em.inputs['Strength'].default_value = power * ENV_I
+    t.links.new(em.outputs[0], t.nodes['Material Output'].inputs['Surface'])
+    p.data.materials.append(m); p.visible_camera = False; p.visible_shadow = False
+def srgb3(h): return tuple(lin((h >> s) & 255) for s in (16, 8, 0))
+panel(5, 5, 0.9, (0, 7, 0.5))
+panel(1.2, 7, 5.5, (6, 1.5, 2.5), srgb3(0xfffaf4))
+panel(6, 3, 1.7, (0, 0.6, 7))
+panel(6, 3, 1.2, (-7, 0.4, 3))
+panel(1.0, 7, 3.2, (-6, 1.2, -2), srgb3(0xf4f4f4))
+panel(7, 1.0, 1.6, (0, 2.5, -6.5))
+
+def sun(strength, pos, color=(1, 1, 1), angle=3.0):
+    l = bpy.data.lights.new('Sun', 'SUN'); l.energy = strength; l.color = color; l.angle = math.radians(angle)
+    o = bpy.data.objects.new('Sun', l); sc.collection.objects.link(o)
+    o.rotation_euler = (-to_b(pos)).to_track_quat('-Z', 'Y').to_euler()
+sun(0.55, (0.08, 0.5, 0.12), srgb3(0xfff1df), 4.0)
+sun(0.7, (-0.3, 0.18, -0.35), srgb3(0xf0f0f0))
+sun(0.2, (0.35, 0.05, -0.3), srgb3(0xc6a06e))
+# 真上の小さめのソフトボックス：本体の下に、製品写真のような柔らかい接地の影を作る
+tl = bpy.data.lights.new('Top', 'AREA'); tl.energy = arg('--top', 6.0); tl.size = 0.35; tl.shape = 'DISK'
+to = bpy.data.objects.new('Top', tl); sc.collection.objects.link(to); to.location = (0.05, 0.03, 0.55)
+to.rotation_euler = (Vector((0, 0, 0)) - to.location).to_track_quat('-Z', 'Y').to_euler()
+# この光は床だけを照らす（本体の側面を白っぽくしない）
+fc = bpy.data.collections.new('FloorOnly'); fc.objects.link(floor)
+to.light_linking.receiver_collection = fc
+
+w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True
+bg = w.node_tree.nodes['Background']; amb = lin(0x2a) * ENV_I + 0.036
+bg.inputs['Color'].default_value = (amb, amb, amb, 1); bg.inputs['Strength'].default_value = 1.0
+
+# ---- カメラ ----
+cam_d = bpy.data.cameras.new('Cam'); cam_d.sensor_fit = 'VERTICAL'; cam_d.angle_y = math.radians(28)
+cam_d.clip_start = 0.005; cam_d.clip_end = 20
+cam = bpy.data.objects.new('Cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
+
+# ---- 動き（three.js 版と同じ計算：ばね・遅れて追う針・減衰つきカメラ） ----
+def step_keys(keys, t):
+    v = keys[0][1]
+    for k, x in keys:
+        if t >= k: v = x
+    return v
+def cam_at(t):
+    K = M['cam']; i = 0
+    while i < len(K) - 2 and t > K[i + 1][0]: i += 1
+    p0, p1, p2, p3 = K[max(0, i - 1)], K[i], K[i + 1], K[min(len(K) - 1, i + 2)]
+    u = min(1, max(0, (t - p1[0]) / (p2[0] - p1[0])))
+    cr = lambda a, b, c, d: 0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u ** 3)
+    return [cr(p0[j], p1[j], p2[j], p3[j]) for j in (1, 2, 3, 4)]
+def damp(c, tg, k, dt): return c + (tg - c) * (1 - math.exp(-k * dt))
+def ang_damp(c, tg, k, dt):
+    d = ((tg - c + math.pi) % (2 * math.pi)) - math.pi
+    return c + d * (1 - math.exp(-k * dt))
+
+dt = 1 / FPS; w0, z = M['spring']['w0'], M['spring']['zeta']
+cam_s = cam_at(0); head = math.radians(step_keys(M['dest'], 0))
+yaw = vel = 0.0; frames = []
+for i in range(N):
+    t = i * dt; tg = math.radians(step_keys(M['yaw'], t))
+    for _ in range(8):
+        h = dt / 8; vel += (w0 * w0 * (tg - yaw) - 2 * z * w0 * vel) * h; yaw += vel * h
+    head = ang_damp(head, math.radians(step_keys(M['dest'], t)) - yaw, M['needleDamp'], dt)
+    ct = cam_at(t); cam_s = [damp(cam_s[j], ct[j], M['camDamp'], dt) for j in range(4)]
+    frames.append((yaw, head, cam_s))
+
+def pose(i):
+    yaw, head, (az, el, dist, ty) = frames[i]
+    body.rotation_euler = (0, 0, yaw); dial.rotation_euler = (0, 0, head)
+    tgt = Vector((0, 0, ty))
+    cam.location = tgt + to_b((dist * math.cos(el) * math.sin(az), dist * math.sin(el), dist * math.cos(el) * math.cos(az)))
+    cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+
+# ---- 描画設定 ----
+sc.render.engine = 'CYCLES'
+prefs = bpy.context.preferences.addons['cycles'].preferences
+dev = 'NONE'
+for kind in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI'):
+    try:
+        prefs.compute_device_type = kind; prefs.get_devices()
+        if any(d.type == kind for d in prefs.devices): dev = kind; break
+    except Exception: pass
+if dev != 'NONE':
+    for d in prefs.devices: d.use = d.type == dev
+    sc.cycles.device = 'GPU'
+print('DEVICE', dev)
+sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True; sc.cycles.adaptive_threshold = 0.03
+sc.cycles.max_bounces = 6; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transparent_max_bounces = 2
+try: sc.cycles.denoising_use_gpu = True
+except Exception: pass
+sc.render.film_transparent = True
+sc.render.resolution_x, sc.render.resolution_y = arg('--w', 1920), arg('--h', 1080)
+if '--nocatch' in argv: floor.is_shadow_catcher = False; sc.render.film_transparent = False
+print('CATCHER', floor.is_shadow_catcher, floor.name, floor.location[:], floor.dimensions[:])
+sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
+VT = arg('--vt', 'Khronos PBR Neutral')
+sc.view_settings.view_transform = VT
+sc.view_settings.exposure = arg('--exposure', 0.0)
+
+rng = [TEST] if TEST >= 0 else range(START, END + 1)
+for i in rng:
+    pose(i); bpy.context.view_layer.update()
+    sc.render.filepath = OUT + f'f{i:04d}.png'
+    bpy.ops.render.render(write_still=True)
+    print('FRAME', i, flush=True)
