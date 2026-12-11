@@ -54,7 +54,7 @@ if (!hasGL) {
   import('./scene.js').then(({ createScene }) => createScene(canvas, { reduced })).then((s3) => {
     canvas.classList.add('is-ready');
     window.__planetes = s3;
-    const heroView = () => s3.setView({ az: 0.62, el: 0.5, dist: 0.27, target: [0, 0.02, 0], shiftY: mobile() ? 0.06 : 0.05 });
+    const heroView = () => s3.setView({ az: 0.62, el: 0.5, dist: 0.36, target: [0, 0.02, 0], shiftY: mobile() ? -0.08 : -0.11 });
     heroView();
 
     // canvas only matters while hero / inside / teardown are on screen
@@ -84,7 +84,7 @@ if (!hasGL) {
         s3.setView({
           az: 0.62 - p * 1.1, el: 0.3 + e * 0.08, dist: 0.34 + e * 0.4,
           target: [0, 0.022 + e * 0.075, 0],
-          shiftX: mobile() ? 0 : 0.17, shiftY: mobile() ? 0.14 : 0, idle: false,
+          shiftX: mobile() ? 0 : 0.17, shiftY: mobile() ? -0.2 : 0, idle: false,
         });
         steps.forEach((li, i) => li.classList.toggle('on', e >= i * 0.24 + 0.02));
       },
@@ -117,4 +117,14 @@ if (!hasGL) {
 // nav highlight
 document.querySelectorAll('.bar-nav a').forEach((a) => {
   ScrollTrigger.create({ trigger: a.getAttribute('href'), start: 'top 50%', end: 'bottom 50%', onToggle: (st) => a.classList.toggle('is-active', st.isActive) });
+});
+
+// アプリの紹介に入ったら、ページ全体を暗い面に切り替える（MacBook Pro のページのように）
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+ScrollTrigger.create({
+  trigger: '#app', start: 'top 55%', end: 'bottom 45%',
+  onToggle: (st) => {
+    document.documentElement.classList.toggle('is-dark', st.isActive);
+    themeMeta?.setAttribute('content', st.isActive ? '#000000' : '#f5f5f7');
+  },
 });

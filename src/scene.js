@@ -2,10 +2,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { makePLA, studioEnvironment } from './materials.js';
 import { buildServo, buildAtom, buildBattery, buildCables, screw } from './details.js';
 
@@ -50,34 +46,32 @@ export async function createScene(canvas, { reduced = false } = {}) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x000000);
   scene.environment = studioEnvironment(renderer);
   scene.environmentIntensity = 1.8;
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.005, 5);
 
   // 光：右上の暖かいキーライト、後ろからの冷たい縁取り、下からの弱い補助
-  const key = new THREE.DirectionalLight(0xfff1df, 0.55); key.position.set(0.25, 0.4, 0.2);
+  const key = new THREE.DirectionalLight(0xfff1df, 0.55); key.position.set(0.08, 0.5, 0.12);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -0.15, right: 0.15, top: 0.15, bottom: -0.15, near: 0.05, far: 1.2 });
-  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.002;
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.002; key.shadow.radius = 6;
   const rim = new THREE.DirectionalLight(0xbfd4ff, 0.9); rim.position.set(-0.3, 0.18, -0.35);
   const rim2 = new THREE.DirectionalLight(0xc6a06e, 0.45); rim2.position.set(0.35, 0.05, -0.3);
   scene.add(key, rim, rim2, new THREE.HemisphereLight(0x30303a, 0x000000, 0.15));
 
 
-  // 画面の仕上げ：部品どうしが接する所の陰（GTAO）。スマホでは負荷を考えて使わない
-  const hq = !matchMedia('(pointer: coarse)').matches;
-  let composer = null, ao = null;
-  if (hq) {
-    composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    ao = new GTAOPass(scene, camera, 1, 1);
-    ao.updateGtaoMaterial({ radius: 0.006, distanceExponent: 1.4, thickness: 0.004, scale: 1.25, samples: 16 });
-    ao.blendIntensity = 0.85;
-    composer.addPass(ao);
-    composer.addPass(new OutputPass());
-  }
+  // 明るい背景の上に置くので、床に柔らかい接地の影を落とす
+  // 製品写真のような、本体の真下に落ちる柔らかい影（ぼかした円を床に敷く）
+  const blob = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); const grd = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+    grd.addColorStop(0, 'rgba(0,0,0,0.55)'); grd.addColorStop(0.45, 'rgba(0,0,0,0.28)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = -0.0003; m.renderOrder = -1; scene.add(m); return m;
+  })();
+  const composer = null, ao = null;
 
   // ---- model ----
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -185,7 +179,7 @@ export async function createScene(canvas, { reduced = false } = {}) {
         let amt = smooth(ex.at * 0.6, ex.at * 0.6 + 0.4, state.explode);
         if (state.focus && state.focus !== 'all') amt = k === state.focus ? 1 : 0;
         movers[k].position.copy(rest[k]).addScaledVector(tmp.fromArray(ex.v), amt);
-        const want = !state.focus || state.focus === 'all' || state.focus === k ? 1 : 0.1;
+        const want = !state.focus || state.focus === 'all' || state.focus === k ? 1 : 0.05;
         fade[k] = damp(fade[k], want, 7, dt);
         mats[k].forEach((m) => setFade(m, fade[k]));
       }
@@ -233,10 +227,10 @@ export async function createScene(canvas, { reduced = false } = {}) {
     focus(name) {
       const key = { Rotor: 'Dial', Sector: 'SectorP' }[name] || name;
       state.focus = key;
-      if (key === 'all') { state.explodeT = 1; this.setView({ az: 0.7, el: 0.32, dist: 0.74, target: [0, 0.085, 0], shiftX: 0, shiftY: 0.12, idle: false }); return; }
+      if (key === 'all') { state.explodeT = 1; this.setView({ az: 0.7, el: 0.32, dist: 0.74, target: [0, 0.085, 0], shiftX: innerWidth > 900 ? -0.07 : 0, shiftY: 0.12, idle: false }); return; }
       state.explodeT = 0;
       const tg = PART_TARGET[key] || [0, 0.03, 0];
-      this.setView({ az: 0.75, el: 0.5, dist: key === 'Shell' ? 0.32 : 0.24, target: tg, shiftX: 0, shiftY: 0.06, idle: false });
+      this.setView({ az: 0.75, el: 0.5, dist: key === 'Shell' ? 0.32 : 0.24, target: tg, shiftX: innerWidth > 900 ? -0.07 : 0, shiftY: 0.06, idle: false });
     },
     snapshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
   };

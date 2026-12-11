@@ -57,7 +57,7 @@ export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.04,
 // 製品写真のスタジオ：真っ暗な部屋に、上の大きなソフトボックスと左右の細長いライト
 export function studioEnvironment(renderer) {
   const s = new THREE.Scene();
-  s.background = new THREE.Color(0x030304);
+  s.background = new THREE.Color(0x1e1e21);   // 明るい部屋：黒い樹脂に柔らかい灰色が映る
   const panel = (w, h, power, pos, color = 0xffffff) => {
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>PLANETES — The Pathless Compass</title>
 <meta name="description" content="道は示さず、目的地の方向だけを実物の針で示すコンパス。PLANETES の公式サイト。">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#f5f5f7">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <script type="module" src="/src/main.js"></script>
 </head>
@@ -90,29 +90,29 @@
   </section>
 
   <!-- RATIO -->
-  <section class="ratio" id="ratio">
-    <p class="ratio-big" lang="en"><span>108°</span><span class="ratio-arrow" aria-hidden="true"></span><span>360°</span></p>
+  <section class="ratio band" id="ratio">
+    <p class="ratio-big tile" lang="en"><span>108°</span><span class="ratio-arrow" aria-hidden="true"></span><span>360°</span></p>
     <div class="ratio-body">
       <h2>小さく回して、ぐるりと指す。</h2>
       <p>サーボモーターが回せるのは半周ほど。そこで 60 歯の扇形歯車と 18 歯の小歯車を組み合わせ、サーボを約 108° 回すだけで文字盤が一周するようにしました。この比率は、歯車の試作と噛み合わせ試験で確かめています。</p>
       <dl class="specs">
-        <div><dt>歯数比</dt><dd>60 : 18</dd></div>
-        <div><dt>モジュール</dt><dd>0.5</dd></div>
-        <div><dt>扇形の角度</dt><dd>162°</dd></div>
-        <div><dt>外形</dt><dd>75.5 × 75.5 × 43.1 mm</dd></div>
+        <div class="tile"><dt>歯数比</dt><dd>60 : 18</dd></div>
+        <div class="tile"><dt>モジュール</dt><dd>0.5</dd></div>
+        <div class="tile"><dt>扇形の角度</dt><dd>162°</dd></div>
+        <div class="tile"><dt>外形</dt><dd>75.5 × 75.5 × 43.1 mm</dd></div>
       </dl>
     </div>
   </section>
 
   <!-- HOW -->
-  <section class="how" id="how">
+  <section class="how band" id="how">
     <h2 lang="en">How it points.</h2>
     <ol class="how-steps">
-      <li><h3>スマホが計算する</h3><p>PLANETES アプリが、GPS の現在地と目的地から「目的地はどの方角か」を計算します。</p></li>
-      <li><h3>Wi-Fi で届ける</h3><p>計算した角度を、本体の小さなコンピューター ATOM Lite に送ります。</p></li>
-      <li><h3>針が向く</h3><p>ATOM Lite がサーボを動かし、歯車を通して文字盤を目的地の方向へ回します。</p></li>
+      <li class="tile"><h3>スマホが計算する</h3><p>PLANETES アプリが、GPS の現在地と目的地から「目的地はどの方角か」を計算します。</p></li>
+      <li class="tile"><h3>Wi-Fi で届ける</h3><p>計算した角度を、本体の小さなコンピューター ATOM Lite に送ります。</p></li>
+      <li class="tile"><h3>針が向く</h3><p>ATOM Lite がサーボを動かし、歯車を通して文字盤を目的地の方向へ回します。</p></li>
     </ol>
-    <p class="status"><span class="status-dot" aria-hidden="true"></span>2026年12月8日、Mark 1 r5 を外装付きで組み立て、試験用アプリからの電動回転を確認しました。PLANETES アプリとの全方位の連動は検証中です。</p>
+    <p class="status tile"><span class="status-dot" aria-hidden="true"></span>2026年12月8日、Mark 1 r5 を外装付きで組み立て、試験用アプリからの電動回転を確認しました。PLANETES アプリとの全方位の連動は検証中です。</p>
   </section>
 
   <!-- APP -->
@@ -132,23 +132,23 @@
   </section>
 
   <!-- SERIES -->
-  <section class="series" id="series">
+  <section class="series band" id="series">
     <h2 lang="en">The Mark series.</h2>
     <p class="series-lead">作っては試し、直して次の世代へ。PLANETES は世代ごとに番号を付けて育てています。</p>
     <ol class="series-list">
-      <li class="is-done">
+      <li class="tile is-done">
         <p class="series-name" lang="en">Mark 0</p>
         <h3>原理を確かめる</h3>
         <p>スマホの操作で、歯車付きの文字盤を電動で約 360° 往復させることに成功。乾電池でも動くことを確認しました。</p>
         <p class="series-date">2026年12月3日 完了</p>
       </li>
-      <li class="is-now">
+      <li class="tile is-now">
         <p class="series-name" lang="en">Mark 1</p>
         <h3>手のひらに収める</h3>
         <p>電池・サーボ・ATOM Lite・歯車を 75.5 mm の筐体に統合。部品ごとに交換できる組み立て式です。</p>
         <p class="series-date">2026年12月8日 r5 で外装付きの電動回転に成功</p>
       </li>
-      <li class="is-next">
+      <li class="tile is-next">
         <p class="series-name" lang="en">Mark 2</p>
         <h3>次の世代へ</h3>
         <p>蓋・蝶番・意匠の仕上げなど、Mark 1 で見えた課題をもとに計画中です。</p>
@@ -198,7 +198,7 @@
   </section>
 
   <!-- RESEARCH -->
-  <section class="research" id="research">
+  <section class="research band tile" id="research">
     <h2 lang="en">Why direction?</h2>
     <div class="research-cols">
       <p>ナビの案内に従って歩くと、目的地には着けても、通った道や街の様子は記憶に残りにくい。PLANETES は「方向だけを示す」ことで、歩く人が自分で道を選び、まわりを見ながら進む余地を残します。不便さの中に価値を見いだす「不便益」の考え方とも重なります。</p>
