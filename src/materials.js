@@ -81,14 +81,15 @@ const GLSL_PLA = /* glsl */`
 
 // 面の向きで表面のつやを変える：上を向く面は控えめ、側面は少し強め
 const GLSL_COAT = /* glsl */`
-{ float upC = smoothstep(0.75, 0.95, normalize(vPlaN).y) * (1.0 - uPlate);
-  float keep = smoothstep(uMatteBelow - 1.5, uMatteBelow + 1.5, vPla.y);   // 下側の縁（この高さより下）はつやを消す
+{ vec3 Nn = normalize(vPlaN);
+  float upC = smoothstep(0.75, 0.95, Nn.y) * (1.0 - uPlate);
+  // 下側の縁の出っ張り（上や斜め上を向いた段・面取り）だけ、光り方を抑える。平らな側面はそのまま
+  float edgeF = smoothstep(0.15, 0.35, Nn.y) * (1.0 - smoothstep(uMatteBelow - 1.5, uMatteBelow + 1.5, vPla.y));
 #ifdef USE_CLEARCOAT
-  material.clearcoat = clamp(material.clearcoat * mix(uSideCoat, uTopCoat, upC) * keep, 0.0, 1.0);
+  material.clearcoat = clamp(material.clearcoat * mix(uSideCoat, uTopCoat, upC) * (1.0 - edgeF), 0.0, 1.0);
 #endif
-  material.specularColor *= mix(0.3, 1.0, keep);
-  material.diffuseColor *= mix(0.5, 1.0, keep);
-  material.roughness = mix(max(material.roughness, 0.85), material.roughness, keep); }
+  material.specularColor *= mix(1.0, 0.35, edgeF);
+  material.roughness = mix(material.roughness, max(material.roughness, 0.85), edgeF); }
 `;
 
 export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, ring = 0, coat = 0, coatRoughness = 0.42, topCoat = 1, sideCoat = 1, topDark = 1, topRough = 0.08, matteBelow = -1000, envMapIntensity = 1 }) {
