@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const GLSL_HEAD = /* glsl */`
-uniform float uFlake; uniform float uDensity; uniform float uLayer; uniform float uHatch; uniform float uPlate; uniform float uRing; uniform float uTopCoat; uniform float uSideCoat; uniform float uTopDark; varying vec3 vPla; varying vec3 vPlaN;
+uniform float uFlake; uniform float uDensity; uniform float uLayer; uniform float uHatch; uniform float uPlate; uniform float uRing; uniform float uTopCoat; uniform float uSideCoat; uniform float uTopDark; uniform float uTopRough; varying vec3 vPla; varying vec3 vPlaN;
 float plaH13(vec3 p3){ p3 = fract(p3 * .1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 vec3 plaH33(vec3 p3){ p3 = fract(p3 * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yxx) * p3.zyx); }
 // 2D の値ノイズ（造形台の凹凸用）
@@ -23,7 +23,7 @@ const GLSL_PLA = /* glsl */`
   // 上面は黒く・つやを抑える（上を向く面だけ）
   float upF = smoothstep(0.75, 0.95, N.y) * (1.0 - plate);
   diffuseColor.rgb *= mix(1.0, uTopDark, upF);
-  roughnessFactor += 0.08 * upF;
+  roughnessFactor += uTopRough * upF;
   // 側面：0.2 mm の積層の筋（実物はほとんど見えないので弱め）
   float ly = P.y / 0.2;
   float laa = 1.0 - smoothstep(0.3, 0.8, fwidth(ly));
@@ -87,12 +87,12 @@ const GLSL_COAT = /* glsl */`
 #endif
 `;
 
-export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, ring = 0, coat = 0, coatRoughness = 0.42, topCoat = 1, sideCoat = 1, topDark = 1, envMapIntensity = 1 }) {
+export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, ring = 0, coat = 0, coatRoughness = 0.42, topCoat = 1, sideCoat = 1, topDark = 1, topRough = 0.08, envMapIntensity = 1 }) {
   // coat：PLA の表面のうっすらした光沢（マットな地の上に、ぼんやり広がるつや）
   const m = new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, envMapIntensity, clearcoat: coat, clearcoatRoughness: coatRoughness });
   const u = {
     uLocal: { value: new THREE.Matrix4() },
-    uFlake: { value: flake }, uDensity: { value: density }, uLayer: { value: layer }, uHatch: { value: hatch }, uPlate: { value: plate }, uRing: { value: ring }, uTopCoat: { value: topCoat }, uSideCoat: { value: sideCoat }, uTopDark: { value: topDark },
+    uFlake: { value: flake }, uDensity: { value: density }, uLayer: { value: layer }, uHatch: { value: hatch }, uPlate: { value: plate }, uRing: { value: ring }, uTopCoat: { value: topCoat }, uSideCoat: { value: sideCoat }, uTopDark: { value: topDark }, uTopRough: { value: topRough },
   };
   m.userData.pla = u;
   m.onBeforeCompile = (sh) => {
