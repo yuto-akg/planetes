@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const GLSL_HEAD = /* glsl */`
-uniform float uFlake; uniform float uDensity; uniform float uLayer; uniform float uHatch; uniform float uPlate; uniform float uRing; uniform float uTopCoat; uniform float uSideCoat; uniform float uTopDark; uniform float uTopRough; varying vec3 vPla; varying vec3 vPlaN;
+uniform float uFlake; uniform float uDensity; uniform float uLayer; uniform float uHatch; uniform float uPlate; uniform float uRing; uniform float uTopCoat; uniform float uSideCoat; uniform float uTopDark; uniform float uTopRough; uniform float uMatteBelow; varying vec3 vPla; varying vec3 vPlaN;
 float plaH13(vec3 p3){ p3 = fract(p3 * .1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 vec3 plaH33(vec3 p3){ p3 = fract(p3 * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yxx) * p3.zyx); }
 // 2D の値ノイズ（造形台の凹凸用）
@@ -49,7 +49,7 @@ const GLSL_PLA = /* glsl */`
     float paa = 1.0 - smoothstep(0.5, 1.8, pfw);
     vec3 gL = vec3(-(hx - h0) / e, 0.0, -(hz - h0) / e) * 0.07;
     normal = normalize(normal + (viewMatrix * vec4(gL, 0.0)).xyz * paa * plate);
-    roughnessFactor = mix(roughnessFactor, mix(0.72, 0.5 + (1.0 - h0) * 0.2, paa), plate);
+    roughnessFactor = mix(roughnessFactor, mix(0.82, 0.62 + (1.0 - h0) * 0.2, paa), plate);
     diffuseColor.rgb *= mix(1.0, 0.85 + h0 * 0.2, plate);
     // 遠くからでも見える、凹凸の頂点のきらめき（粒ごとに向きがばらばら）
     vec3 sc = vec3(floor(q / 0.36), 5.0);
@@ -81,18 +81,22 @@ const GLSL_PLA = /* glsl */`
 
 // 面の向きで表面のつやを変える：上を向く面は控えめ、側面は少し強め
 const GLSL_COAT = /* glsl */`
-#ifdef USE_CLEARCOAT
 { float upC = smoothstep(0.75, 0.95, normalize(vPlaN).y) * (1.0 - uPlate);
-  material.clearcoat = clamp(material.clearcoat * mix(uSideCoat, uTopCoat, upC), 0.0, 1.0); }
+  float keep = smoothstep(uMatteBelow - 1.5, uMatteBelow + 1.5, vPla.y);   // 下側の縁（この高さより下）はつやを消す
+#ifdef USE_CLEARCOAT
+  material.clearcoat = clamp(material.clearcoat * mix(uSideCoat, uTopCoat, upC) * keep, 0.0, 1.0);
 #endif
+  material.specularColor *= mix(0.3, 1.0, keep);
+  material.diffuseColor *= mix(0.5, 1.0, keep);
+  material.roughness = mix(max(material.roughness, 0.85), material.roughness, keep); }
 `;
 
-export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, ring = 0, coat = 0, coatRoughness = 0.42, topCoat = 1, sideCoat = 1, topDark = 1, topRough = 0.08, envMapIntensity = 1 }) {
+export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, ring = 0, coat = 0, coatRoughness = 0.42, topCoat = 1, sideCoat = 1, topDark = 1, topRough = 0.08, matteBelow = -1000, envMapIntensity = 1 }) {
   // coat：PLA の表面のうっすらした光沢（マットな地の上に、ぼんやり広がるつや）
   const m = new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, envMapIntensity, clearcoat: coat, clearcoatRoughness: coatRoughness });
   const u = {
     uLocal: { value: new THREE.Matrix4() },
-    uFlake: { value: flake }, uDensity: { value: density }, uLayer: { value: layer }, uHatch: { value: hatch }, uPlate: { value: plate }, uRing: { value: ring }, uTopCoat: { value: topCoat }, uSideCoat: { value: sideCoat }, uTopDark: { value: topDark }, uTopRough: { value: topRough },
+    uFlake: { value: flake }, uDensity: { value: density }, uLayer: { value: layer }, uHatch: { value: hatch }, uPlate: { value: plate }, uRing: { value: ring }, uTopCoat: { value: topCoat }, uSideCoat: { value: sideCoat }, uTopDark: { value: topDark }, uTopRough: { value: topRough }, uMatteBelow: { value: matteBelow },
   };
   m.userData.pla = u;
   m.onBeforeCompile = (sh) => {
