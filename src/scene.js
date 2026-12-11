@@ -22,11 +22,11 @@ const EXPLODE = {
 // 印刷部品はすべて黒 PLA（2026-12-12 の実物写真に合わせた）。
 // 上面は 45° の斜めの筋、側面はほぼ平ら。文字盤の表は造形台の型押しでつやのある細かい凹凸
 const PLA = {
-  Shell:  { color: 0x181818, roughness: 0.78, ring: 1 },
-  Rotor:  { color: 0x121212, roughness: 0.7, plate: 1, density: 0 },
-  Base:   { color: 0x171717, roughness: 0.76 },
-  Lid:    { color: 0x181818, roughness: 0.76 },
-  Sector: { color: 0x161616, roughness: 0.72, plate: 1, density: 0 },
+  Shell:  { color: 0x121212, roughness: 0.6, ring: 1, coat: 0.45 },
+  Rotor:  { color: 0x0f0f0f, roughness: 0.7, plate: 1, density: 0, coat: 0.25, coatRoughness: 0.5 },
+  Base:   { color: 0x121212, roughness: 0.6, coat: 0.4 },
+  Lid:    { color: 0x131313, roughness: 0.6, coat: 0.4 },
+  Sector: { color: 0x121212, roughness: 0.66, plate: 1, density: 0, coat: 0.3 },
 };
 // 針：文字盤の三角の穴を下から埋める赤い三角（頂点が外周側）
 const NEEDLE = { color: 0xff5a45, roughness: 0.6, emissive: 0xff2a1a, emissiveIntensity: 0.12 };

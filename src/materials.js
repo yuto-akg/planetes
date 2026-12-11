@@ -75,8 +75,9 @@ const GLSL_PLA = /* glsl */`
 }
 `;
 
-export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, ring = 0, envMapIntensity = 1 }) {
-  const m = new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, envMapIntensity });
+export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, ring = 0, coat = 0, coatRoughness = 0.42, envMapIntensity = 1 }) {
+  // coat：PLA の表面のうっすらした光沢（マットな地の上に、ぼんやり広がるつや）
+  const m = new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, envMapIntensity, clearcoat: coat, clearcoatRoughness: coatRoughness });
   const u = {
     uLocal: { value: new THREE.Matrix4() },
     uFlake: { value: flake }, uDensity: { value: density }, uLayer: { value: layer }, uHatch: { value: hatch }, uPlate: { value: plate }, uRing: { value: ring },
