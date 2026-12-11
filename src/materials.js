@@ -25,32 +25,35 @@ const GLSL_PLA = /* glsl */`
   float laa = 1.0 - smoothstep(0.3, 0.8, fwidth(ly));
   vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
   normal = normalize(normal + upV * sin(ly * 6.2831853) * 0.24 * laa * uLayer * (1.0 - horiz));
-  // 上面：45° の斜めの筋（0.42 mm 幅の吐出線）
-  float hd = (P.x + P.z) / 0.42 / 1.41421356;
-  float haa = 1.0 - smoothstep(0.25, 0.7, fwidth(hd));
+  // 上面：45° の斜めの筋（0.42 mm 幅の吐出線）。画面上で細かすぎるときは、目に見える太さの筋に置き換えて消さない
+  float hd = (P.x + P.z) / 1.41421356;
+  float lv = max(0.0, log2(fwidth(hd / 0.42) * 3.2));
+  float k = floor(lv), fr = fract(lv);
+  float hw = mix(sin(hd / (0.42 * exp2(k)) * 6.2831853), sin(hd / (0.42 * exp2(k + 1.0)) * 6.2831853), fr);
+  float hamp = uHatch * horiz * (1.0 - plate) * pow(0.62, lv);
   vec3 hV = normalize((viewMatrix * vec4(0.7071, 0.0, 0.7071, 0.0)).xyz);
-  float hw = sin(hd * 6.2831853);
-  normal = normalize(normal + hV * hw * 0.32 * haa * uHatch * horiz * (1.0 - plate));
-  roughnessFactor += hw * 0.05 * haa * uHatch * horiz * (1.0 - plate);
+  normal = normalize(normal + hV * hw * 0.3 * hamp);
+  diffuseColor.rgb *= 1.0 + hw * 0.16 * hamp;
+  roughnessFactor += hw * 0.07 * hamp;
   // 文字盤の表：造形台の型押しのつやのある凹凸。光がつぶつぶに反射する
   if (plate > 0.001) {
     vec2 q = P.xz; float e = 0.045;
     float h0 = plaBump(q), hx = plaBump(q + vec2(e, 0.0)), hz = plaBump(q + vec2(0.0, e));
     float pfw = fwidth(q.x / 0.19) + fwidth(q.y / 0.19);
     float paa = 1.0 - smoothstep(0.5, 1.8, pfw);
-    vec3 gL = vec3(-(hx - h0) / e, 0.0, -(hz - h0) / e) * 0.16;
+    vec3 gL = vec3(-(hx - h0) / e, 0.0, -(hz - h0) / e) * 0.07;
     normal = normalize(normal + (viewMatrix * vec4(gL, 0.0)).xyz * paa * plate);
-    roughnessFactor = mix(roughnessFactor, mix(0.62, 0.2 + (1.0 - h0) * 0.18, paa), plate);
-    diffuseColor.rgb *= mix(1.0, 0.75 + h0 * 0.35, plate);
+    roughnessFactor = mix(roughnessFactor, mix(0.72, 0.5 + (1.0 - h0) * 0.2, paa), plate);
+    diffuseColor.rgb *= mix(1.0, 0.85 + h0 * 0.2, plate);
     // 遠くからでも見える、凹凸の頂点のきらめき（粒ごとに向きがばらばら）
     vec3 sc = vec3(floor(q / 0.36), 5.0);
-    float sp = step(0.62, plaH13(sc)) * plate;
+    float sp = step(0.9, plaH13(sc)) * plate;
     float sfw = fwidth(q.x / 0.36) + fwidth(q.y / 0.36);
-    sp *= mix(1.0, 0.45, smoothstep(0.8, 3.0, sfw));
+    sp *= mix(0.4, 0.06, smoothstep(0.8, 3.0, sfw));
     vec3 sn = normalize(plaH33(sc) * 2.0 - 1.0); sn.y = abs(sn.y) * 1.6;
     vec3 snV = normalize((viewMatrix * vec4(normalize(sn), 0.0)).xyz);
     normal = normalize(mix(normal, snV, 0.75 * sp));
-    roughnessFactor = mix(roughnessFactor, 0.16, sp);
+    roughnessFactor = mix(roughnessFactor, 0.32, sp);
   }
   // 造形面の細かいザラつき
   vec3 g = plaH33(floor(P / 0.09)) - 0.5;
@@ -93,15 +96,17 @@ export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012
 // 製品写真のスタジオ：真っ暗な部屋に、上の大きなソフトボックスと左右の細長いライト
 export function studioEnvironment(renderer) {
   const s = new THREE.Scene();
-  s.background = new THREE.Color(0x1e1e21);   // 明るい部屋：黒い樹脂に柔らかい灰色が映る
+  s.background = new THREE.Color(0x2a2a2a);   // 明るい部屋：黒い樹脂に柔らかい灰色が映る（色味なし）
   const panel = (w, h, power, pos, color = 0xffffff) => {
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     p.position.set(...pos); p.lookAt(0, 0, 0); s.add(p);
   };
   panel(5, 5, 0.9, [0, 7, 0.5]);                 // 真上のソフトボックス
-  panel(1.2, 7, 5.5, [6, 1.5, 2.5], 0xfff4e6);    // 右手前の細長いライト（暖色）
-  panel(1.0, 7, 3.2, [-6, 1.2, -2], 0xdbe6ff);    // 左奥の細長いライト（寒色）
+  panel(1.2, 7, 5.5, [6, 1.5, 2.5], 0xfffaf4);    // 右手前の細長いライト
+  panel(6, 3, 1.1, [0, 0.6, 7]);                 // 正面の大きな弱い面光源（側面を見せる）
+  panel(6, 3, 0.8, [-7, 0.4, 3]);                // 左手前の弱い面光源
+  panel(1.0, 7, 3.2, [-6, 1.2, -2], 0xf4f4f4);    // 左奥の細長いライト
   panel(7, 1.0, 1.6, [0, 2.5, -6.5]);            // 奥の横長ライト（輪郭を出す）
   panel(14, 14, 0.06, [0, -6, 0]);               // 床からのわずかな照り返し
   const pmrem = new THREE.PMREMGenerator(renderer);

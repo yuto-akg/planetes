@@ -22,14 +22,14 @@ const EXPLODE = {
 // 印刷部品はすべて黒 PLA（2026-12-12 の実物写真に合わせた）。
 // 上面は 45° の斜めの筋、側面はほぼ平ら。文字盤の表は造形台の型押しでつやのある細かい凹凸
 const PLA = {
-  Shell:  { color: 0x1e1e21, roughness: 0.64 },
-  Rotor:  { color: 0x101012, roughness: 0.4, plate: 1, density: 0 },
-  Base:   { color: 0x18181b, roughness: 0.6 },
-  Lid:    { color: 0x19191c, roughness: 0.6 },
-  Sector: { color: 0x151518, roughness: 0.64 },
+  Shell:  { color: 0x1d1d1d, roughness: 0.78 },
+  Rotor:  { color: 0x121212, roughness: 0.7, plate: 1, density: 0 },
+  Base:   { color: 0x1b1b1b, roughness: 0.76 },
+  Lid:    { color: 0x1c1c1c, roughness: 0.76 },
+  Sector: { color: 0x161616, roughness: 0.72, plate: 1, density: 0 },
 };
-// 針：文字盤の縁近くに埋めた赤い三角（先端が中心を向く）
-const NEEDLE = { color: 0xff5a45, roughness: 0.55, emissive: 0xff2a1a, emissiveIntensity: 0.18 };
+// 針：文字盤の三角の穴を下から埋める赤い三角（頂点が外周側）
+const NEEDLE = { color: 0xff5a45, roughness: 0.6, emissive: 0xff2a1a, emissiveIntensity: 0.12 };
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const damp = (cur, target, k, dt) => cur + (target - cur) * (1 - Math.exp(-k * dt));
@@ -57,10 +57,10 @@ export async function createScene(canvas, { reduced = false } = {}) {
   const key = new THREE.DirectionalLight(0xfff1df, 0.55); key.position.set(0.08, 0.5, 0.12);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -0.15, right: 0.15, top: 0.15, bottom: -0.15, near: 0.05, far: 1.2 });
-  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.002; key.shadow.radius = 6;
-  const rim = new THREE.DirectionalLight(0xbfd4ff, 0.9); rim.position.set(-0.3, 0.18, -0.35);
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.002; key.shadow.radius = 10;
+  const rim = new THREE.DirectionalLight(0xf0f0f0, 0.7); rim.position.set(-0.3, 0.18, -0.35);
   const rim2 = new THREE.DirectionalLight(0xc6a06e, 0.45); rim2.position.set(0.35, 0.05, -0.3);
-  scene.add(key, rim, rim2, new THREE.HemisphereLight(0x30303a, 0x000000, 0.15));
+  scene.add(key, rim, rim2, new THREE.HemisphereLight(0x8a8a8a, 0x202020, 0.45));
 
 
   // 明るい背景の上に置くので、床に柔らかい接地の影を落とす
@@ -94,11 +94,12 @@ export async function createScene(canvas, { reduced = false } = {}) {
   const dial = new THREE.Group(); dial.name = 'Dial'; model.add(dial);
   dial.attach(parts.Rotor); parts.Needle.removeFromParent();
   {
-    const tri = new THREE.Shape(); tri.moveTo(0, 21.6); tri.lineTo(-2.7, 26.2); tri.lineTo(2.7, 26.2); tri.closePath();
-    const geo = new THREE.ExtrudeGeometry(tri, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.25, bevelSegments: 2 });
+    // 文字盤の三角の穴（底辺 r=22 mm・幅 4.8、頂点 r=27 mm の外周側）に下から差し込んだ赤い樹脂。表面は文字盤とほぼ同じ高さ
+    const tri = new THREE.Shape(); tri.moveTo(-2.33, 22.05); tri.lineTo(2.33, 22.05); tri.lineTo(0, 26.9); tri.closePath();
+    const geo = new THREE.ExtrudeGeometry(tri, { depth: 1.5, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2); geo.scale(0.001, 0.001, 0.001);
     const needle = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial(NEEDLE));
-    needle.name = 'Needle'; needle.position.y = 0.0384; needle.castShadow = true; dial.add(needle); parts.Needle = needle;
+    needle.name = 'Needle'; needle.position.y = 0.0386 - 0.0015 - 0.00003; needle.castShadow = true; dial.add(needle); parts.Needle = needle;
   }
   const sectorP = new THREE.Group(); sectorP.name = 'SectorP'; sectorP.position.set(SECTOR_AXIS_X, 0, 0); model.add(sectorP);
   sectorP.attach(parts.Sector);
