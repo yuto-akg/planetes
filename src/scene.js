@@ -2,7 +2,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { makePLA, studioEnvironment } from './materials.js';
+import { buildServo, buildAtom, buildBattery, buildCables, screw } from './details.js';
 
 const SECTOR_AXIS_X = 0.0196;           // 扇形歯車の軸（文字盤中心から +X 19.6 mm）
 const RATIO = 18 / 60;                   // 文字盤 1 回転 = 扇形歯車 0.3 回転
@@ -18,15 +23,15 @@ const EXPLODE = {
   Battery:  { v: [-0.050, -0.002, 0], at: 0.72 },
   Base:     { v: [0, 0, 0],          at: 1.0 },
 };
-const LOOKS = {
-  Shell:   { color: 0x161618, roughness: 0.7 },
-  Rotor:   { color: 0x0c0c0e, roughness: 0.82, envMapIntensity: 0.35 },
-  Base:    { color: 0x1b1b1e, roughness: 0.66 },
-  Lid:     { color: 0x1f1f22, roughness: 0.66 },
-  Sector:  { color: 0x232327, roughness: 0.55 },
-  Battery: { color: 0x0a0a0a, roughness: 0.75 },
-  Needle:  { color: 0xff514c, roughness: 0.35, emissive: 0xff2a24, emissiveIntensity: 0.9 },
+// 印刷部品はすべてラメ入りの黒 PLA（実物の r5 と同じ）。上面は造形台の面なので粒が目立つ
+const PLA = {
+  Shell:  { color: 0x151518, roughness: 0.6 },
+  Rotor:  { color: 0x0b0b0d, roughness: 0.7, density: 0.06, layer: 0.6 },
+  Base:   { color: 0x18181b, roughness: 0.58 },
+  Lid:    { color: 0x19191c, roughness: 0.58 },
+  Sector: { color: 0x151518, roughness: 0.66, density: 0.06 },
 };
+const NEEDLE = { color: 0xff514c, roughness: 0.35, emissive: 0xff2a24, emissiveIntensity: 0.9 };
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const damp = (cur, target, k, dt) => cur + (target - cur) * (1 - Math.exp(-k * dt));
@@ -45,23 +50,34 @@ export async function createScene(canvas, { reduced = false } = {}) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  scene.background = new THREE.Color(0x000000);
+  scene.environment = studioEnvironment(renderer);
+  scene.environmentIntensity = 1.8;
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.005, 5);
 
   // 光：右上の暖かいキーライト、後ろからの冷たい縁取り、下からの弱い補助
-  const key = new THREE.DirectionalLight(0xfff1df, 2.6); key.position.set(0.25, 0.4, 0.2);
+  const key = new THREE.DirectionalLight(0xfff1df, 0.55); key.position.set(0.25, 0.4, 0.2);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -0.15, right: 0.15, top: 0.15, bottom: -0.15, near: 0.05, far: 1.2 });
   key.shadow.bias = -0.0004; key.shadow.normalBias = 0.002;
-  const rim = new THREE.DirectionalLight(0xbfd4ff, 3.2); rim.position.set(-0.3, 0.18, -0.35);
-  const rim2 = new THREE.DirectionalLight(0xc6a06e, 1.4); rim2.position.set(0.35, 0.05, -0.3);
-  scene.add(key, rim, rim2, new THREE.HemisphereLight(0x30303a, 0x000000, 0.6));
+  const rim = new THREE.DirectionalLight(0xbfd4ff, 0.9); rim.position.set(-0.3, 0.18, -0.35);
+  const rim2 = new THREE.DirectionalLight(0xc6a06e, 0.45); rim2.position.set(0.35, 0.05, -0.3);
+  scene.add(key, rim, rim2, new THREE.HemisphereLight(0x30303a, 0x000000, 0.15));
 
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 64), new THREE.ShadowMaterial({ opacity: 0.55 }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+  // 画面の仕上げ：部品どうしが接する所の陰（GTAO）。スマホでは負荷を考えて使わない
+  const hq = !matchMedia('(pointer: coarse)').matches;
+  let composer = null, ao = null;
+  if (hq) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    ao = new GTAOPass(scene, camera, 1, 1);
+    ao.updateGtaoMaterial({ radius: 0.006, distanceExponent: 1.4, thickness: 0.004, scale: 1.25, samples: 16 });
+    ao.blendIntensity = 0.85;
+    composer.addPass(ao);
+    composer.addPass(new OutputPass());
+  }
 
   // ---- model ----
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -72,8 +88,8 @@ export async function createScene(canvas, { reduced = false } = {}) {
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true;
-    const look = LOOKS[o.name];
-    if (look) o.material = new THREE.MeshPhysicalMaterial({ ...look, clearcoat: 0.08, clearcoatRoughness: 0.6 });
+    if (PLA[o.name]) o.material = makePLA(PLA[o.name]);
+    else if (o.name === 'Needle') o.material = new THREE.MeshPhysicalMaterial(NEEDLE);
     else o.material = o.material.clone();
   });
   model.children.forEach((o) => { parts[o.name] = o; });
@@ -83,11 +99,37 @@ export async function createScene(canvas, { reduced = false } = {}) {
   dial.attach(parts.Rotor); dial.attach(parts.Needle);
   const sectorP = new THREE.Group(); sectorP.name = 'SectorP'; sectorP.position.set(SECTOR_AXIS_X, 0, 0); model.add(sectorP);
   sectorP.attach(parts.Sector);
-  const movers = { Shell: parts.Shell, Dial: dial, SectorP: sectorP, AtomLite: parts.AtomLite, Lid: parts.Lid, Servo: parts.Servo, Battery: parts.Battery, Base: parts.Base };
+
+  // ラメの模様を各部品の表面に固定する（部品の座標で模様を決める）
+  model.updateMatrixWorld(true);
+  model.traverse((o) => { if (o.isMesh && o.material.userData.pla) { o.updateMatrix(); o.material.userData.pla.uLocal.value.copy(o.matrix); } });
+
+  // 市販部品は寸法どおりの詳しいモデルに置き換える
+  const replace = (name, build) => {
+    const old = parts[name]; const bb = new THREE.Box3().setFromObject(old);
+    const g = build(bb); g.name = name; model.add(g); old.removeFromParent(); return g;
+  };
+  const servo = replace('Servo', buildServo), atom = replace('AtomLite', buildAtom), battery = replace('Battery', buildBattery);
+
+  // 中板（蓋）を留める M2 ネジ 4 本、扇形歯車の中央ネジ
+  const lid = new THREE.Group(); lid.name = 'LidG'; model.add(lid); lid.attach(parts.Lid);
+  for (const [x, y] of [[29.6, 18], [29.6, -18], [-29.6, 18], [-29.6, -18]]) {
+    const sc = screw(); sc.position.set(x / 1000, 0.0214, -y / 1000); lid.add(sc);
+  }
+  const hub = screw(4.2, 1.4); hub.position.set(0, 0.0351, 0); sectorP.add(hub);
+  const cables = buildCables(); model.add(cables);
+  const cableMats = []; cables.traverse((o) => o.isMesh && cableMats.push(o.material));
+  let cableFade = 1;
+
+  const movers = { Shell: parts.Shell, Dial: dial, SectorP: sectorP, AtomLite: atom, Lid: lid, Servo: servo, Battery: battery, Base: parts.Base };
   const rest = {}; for (const k in movers) rest[k] = movers[k].position.clone();
   const materialsOf = (obj) => { const m = []; obj.traverse((o) => o.isMesh && m.push(o.material)); return m; };
   const mats = {}; for (const k in movers) mats[k] = materialsOf(movers[k]);
-  for (const k in mats) mats[k].forEach((m) => { m.transparent = true; });
+  // 不透明のときは transparent を外す（透けるサーボの奥に部品が映るように）
+  const setFade = (m, f) => {
+    m.opacity = f; m.depthWrite = f > 0.6;
+    const tr = f < 0.995; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+  };
 
   // ---- state ----
   const state = {
@@ -108,6 +150,7 @@ export async function createScene(canvas, { reduced = false } = {}) {
   function setSize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false);
+    if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   setSize(); window.addEventListener('resize', setSize);
@@ -144,8 +187,12 @@ export async function createScene(canvas, { reduced = false } = {}) {
         movers[k].position.copy(rest[k]).addScaledVector(tmp.fromArray(ex.v), amt);
         const want = !state.focus || state.focus === 'all' || state.focus === k ? 1 : 0.1;
         fade[k] = damp(fade[k], want, 7, dt);
-        mats[k].forEach((m) => { m.opacity = fade[k]; m.depthWrite = fade[k] > 0.6; });
+        mats[k].forEach((m) => setFade(m, fade[k]));
       }
+      cableFade = damp(cableFade, state.focus ? 0 : 1 - smooth(0.02, 0.12, state.explode), 8, dt);
+      cables.visible = cableFade > 0.01;
+      cableMats.forEach((m) => setFade(m, cableFade));
+      if (ao) ao.enabled = !state.focus || state.focus === 'all';
 
       const idle = state.idleAz && !reduced ? Math.sin(t * 0.18) * 0.35 : 0;
       state.az = damp(state.az, state.azT + idle + state.userAz, 3, dt);
@@ -162,7 +209,7 @@ export async function createScene(canvas, { reduced = false } = {}) {
       camera.lookAt(state.target);
       const w = canvas.clientWidth, h = canvas.clientHeight;
       camera.setViewOffset(w, h, -state.shiftX * w, -state.shiftY * h, w, h);
-      renderer.render(scene, camera);
+      if (composer) composer.render(dt); else renderer.render(scene, camera);
     }
     requestAnimationFrame(frame);
   }

@@ -118,6 +118,7 @@ for o in list(bpy.data.objects):
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
     bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(32), keep_sharp_edges=True)
 # Z-up (mm CAD) -> glTF exporter converts to Y-up automatically
 out = ROOT + '/_build/planetes_mark1_r5.glb'
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_apply=True, export_yup=True)
