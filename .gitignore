@@ -1,0 +1,7 @@
+node_modules/
+dist/
+_source/
+_build/
+*.log
+.DS_Store
+tools/layout_r5.json

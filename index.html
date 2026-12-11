@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 限定公開中：検索エンジンに載せない。正式公開時にこの行と public/robots.txt を外す -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>PLANETES — The Pathless Compass</title>
+<meta name="description" content="道は示さず、目的地の方向だけを実物の針で示すコンパス。PLANETES の公式サイト。">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#idea">本文へ移動</a>
+
+<header class="bar" id="bar">
+  <a class="bar-logo" href="#top" aria-label="PLANETES トップへ">PLANETES</a>
+  <nav class="bar-nav" aria-label="ページ内">
+    <a href="#inside">Mark 1</a>
+    <a href="#app">App</a>
+    <a href="#series">Series</a>
+    <a href="#journal">Journal</a>
+    <a href="#research">Research</a>
+  </nav>
+  <a class="bar-cta" href="#app">アプリ</a>
+</header>
+
+<div class="stage" aria-hidden="true">
+  <canvas id="gl"></canvas>
+  <img class="stage-fallback" src="./img/cad-01_complete_iso.webp" alt="" hidden>
+</div>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <h1 class="hero-word" aria-label="PLANETES">
+      <span>P</span><span>L</span><span>A</span><span>N</span><span>E</span><span>T</span><span>E</span><span>S</span>
+    </h1>
+    <div class="hero-copy">
+      <p class="hero-sub" lang="en">The Pathless Compass</p>
+      <p class="hero-lead">道は、あなたが決める。</p>
+    </div>
+    <p class="hero-scroll" aria-hidden="true">Scroll</p>
+  </section>
+
+  <!-- IDEA -->
+  <section class="idea" id="idea">
+    <h2 class="idea-en" lang="en" data-reveal-words>No routes.<br>Just a direction.</h2>
+    <p class="idea-ja" data-reveal-words>地図アプリは、曲がる角まで教えてくれる。PLANETES が示すのは、目的地がどちらにあるかだけ。どの道を選ぶか、どこで寄り道するかは、歩く人が決めます。</p>
+  </section>
+
+  <!-- INSIDE (scroll-driven explode) -->
+  <section class="inside" id="inside">
+    <div class="inside-pin">
+      <div class="inside-text">
+        <h2 lang="en">Inside Mark 1.</h2>
+        <p>手のひらに乗る 75.5 mm の八角形に、針を回すしくみをすべて収めました。スクロールすると、実際の設計データどおりに分解します。</p>
+        <ol class="inside-steps">
+          <li data-step="0"><b>外装</b>上面の円窓から文字盤だけをのぞかせる。</li>
+          <li data-step="1"><b>文字盤</b>直径 60 mm。小歯車と回転軸を一体で造形。</li>
+          <li data-step="2"><b>扇形歯車</b>サーボの回転を 3.3 倍にして文字盤へ。</li>
+          <li data-step="3"><b>頭脳と電源</b>ATOM Lite、サーボ、乾電池ボックス。</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEARDOWN (interactive) -->
+  <section class="teardown" id="teardown" aria-labelledby="teardown-title">
+    <div class="teardown-head">
+      <h2 id="teardown-title" lang="en">Take it apart.</h2>
+      <p>部品を選ぶと、その部品だけを取り出して見られます。ドラッグで回転できます。</p>
+    </div>
+    <div class="teardown-pills" role="group" aria-label="部品を選ぶ">
+      <button type="button" data-part="Shell">外装</button>
+      <button type="button" data-part="Rotor">文字盤</button>
+      <button type="button" data-part="Sector">歯車</button>
+      <button type="button" data-part="Servo">サーボ</button>
+      <button type="button" data-part="AtomLite">ATOM Lite</button>
+      <button type="button" data-part="Battery">電源</button>
+      <button type="button" data-part="all">すべて分解</button>
+    </div>
+    <article class="teardown-card" id="part-card" aria-live="polite">
+      <h3 id="part-name">部品を選んでください</h3>
+      <p id="part-body">左のボタンから、見たい部品を選びます。</p>
+      <dl id="part-spec"></dl>
+    </article>
+    <p class="teardown-note">サーボ・ATOM Lite・電池は、実測寸法をもとにした簡略モデルです。</p>
+  </section>
+
+  <!-- RATIO -->
+  <section class="ratio" id="ratio">
+    <p class="ratio-big" lang="en"><span>108°</span><span class="ratio-arrow" aria-hidden="true"></span><span>360°</span></p>
+    <div class="ratio-body">
+      <h2>小さく回して、ぐるりと指す。</h2>
+      <p>サーボモーターが回せるのは半周ほど。そこで 60 歯の扇形歯車と 18 歯の小歯車を組み合わせ、サーボを約 108° 回すだけで文字盤が一周するようにしました。この比率は、歯車の試作と噛み合わせ試験で確かめています。</p>
+      <dl class="specs">
+        <div><dt>歯数比</dt><dd>60 : 18</dd></div>
+        <div><dt>モジュール</dt><dd>0.5</dd></div>
+        <div><dt>扇形の角度</dt><dd>162°</dd></div>
+        <div><dt>外形</dt><dd>75.5 × 75.5 × 43.1 mm</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="how" id="how">
+    <h2 lang="en">How it points.</h2>
+    <ol class="how-steps">
+      <li><h3>スマホが計算する</h3><p>PLANETES アプリが、GPS の現在地と目的地から「目的地はどの方角か」を計算します。</p></li>
+      <li><h3>Wi-Fi で届ける</h3><p>計算した角度を、本体の小さなコンピューター ATOM Lite に送ります。</p></li>
+      <li><h3>針が向く</h3><p>ATOM Lite がサーボを動かし、歯車を通して文字盤を目的地の方向へ回します。</p></li>
+    </ol>
+    <p class="status"><span class="status-dot" aria-hidden="true"></span>2026年12月8日、Mark 1 r5 を外装付きで組み立て、試験用アプリからの電動回転を確認しました。PLANETES アプリとの全方位の連動は検証中です。</p>
+  </section>
+
+  <!-- APP -->
+  <section class="app" id="app">
+    <div class="phone" aria-hidden="true">
+      <div class="phone-screen">
+        <div class="phone-logo"><span>P</span><span>L</span><span>A</span><span>N</span><span>E</span><span>T</span><span>E</span><span>S</span></div>
+        <div class="phone-dial"><i></i></div>
+        <p class="phone-tap">Tap to start</p>
+      </div>
+    </div>
+    <div class="app-text">
+      <h2 lang="en">PLANETES App</h2>
+      <p>iPhone の Safari で動く Web アプリです。目的地を座標や Plus Code で登録し、お気に入りから選ぶと、画面のコンパスが目的地の方向を指します。本体があれば、同じ方向を実物の針が指します。</p>
+      <a class="button is-pending" id="app-link" aria-disabled="true">アプリは公開準備中です</a>
+    </div>
+  </section>
+
+  <!-- SERIES -->
+  <section class="series" id="series">
+    <h2 lang="en">The Mark series.</h2>
+    <p class="series-lead">作っては試し、直して次の世代へ。PLANETES は世代ごとに番号を付けて育てています。</p>
+    <ol class="series-list">
+      <li class="is-done">
+        <p class="series-name" lang="en">Mark 0</p>
+        <h3>原理を確かめる</h3>
+        <p>スマホの操作で、歯車付きの文字盤を電動で約 360° 往復させることに成功。乾電池でも動くことを確認しました。</p>
+        <p class="series-date">2026年12月3日 完了</p>
+      </li>
+      <li class="is-now">
+        <p class="series-name" lang="en">Mark 1</p>
+        <h3>手のひらに収める</h3>
+        <p>電池・サーボ・ATOM Lite・歯車を 75.5 mm の筐体に統合。部品ごとに交換できる組み立て式です。</p>
+        <p class="series-date">2026年12月8日 r5 で外装付きの電動回転に成功</p>
+      </li>
+      <li class="is-next">
+        <p class="series-name" lang="en">Mark 2</p>
+        <h3>次の世代へ</h3>
+        <p>蓋・蝶番・意匠の仕上げなど、Mark 1 で見えた課題をもとに計画中です。</p>
+        <p class="series-date">計画中</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- JOURNAL -->
+  <section class="journal" id="journal">
+    <div class="journal-head">
+      <h2 lang="en">Built. Broken. Rebuilt.</h2>
+      <p>うまくいったことも、いかなかったことも。開発の記録です。</p>
+    </div>
+    <div class="journal-track" tabindex="0" aria-label="開発の記録（横にスクロールできます）">
+      <article class="entry">
+        <img src="./img/mark0-gear.webp" alt="手に持った青いサーボと白い歯車の試作" loading="lazy" width="1400" height="1050">
+        <p class="entry-date">2026.12.02</p>
+        <h3>歯車の大きさを決める</h3>
+        <p>モジュール 0.4・0.5・0.6 の歯車を印刷して噛み合わせを比較。扇形歯車を約 108° 回すと文字盤が 360° 回ることを確かめ、0.5 を採用しました。</p>
+      </article>
+      <article class="entry">
+        <img src="./img/fit-tests.webp" alt="机に並べた白い嵌合試験片" loading="lazy" width="1400" height="1400">
+        <p class="entry-date">2026.12.02</p>
+        <h3>入らなかった 14 部品</h3>
+        <p>駆動ユニット v2 は造形には成功したものの、穴と軸がきつく組み立てられませんでした。そこで本番の前に小さな試験片で寸法を決める方法に切り替えました。</p>
+      </article>
+      <article class="entry">
+        <img src="./img/mark1-r3-inside.webp" alt="白い筐体に組み込まれた ATOM Lite とサーボ" loading="lazy" width="1600" height="1200">
+        <p class="entry-date">2026.12.07</p>
+        <h3>中身が収まった</h3>
+        <p>Mark 1 r3 の内部機構を組み立て、電池・ATOM Lite・サーボ・歯車・文字盤を一体にして電動回転に成功。実測した差を r4・r5 に反映しました。</p>
+      </article>
+      <article class="entry">
+        <img src="./img/mark1-r5-parts.webp" alt="黒い外装、内部機構、文字盤を並べた Mark 1 r5" loading="lazy" width="1600" height="1100">
+        <p class="entry-date">2026.12.08</p>
+        <h3>外装をまとう</h3>
+        <p>r5 では黒の外装と文字盤を印刷し、外装付きで組み立てて電動回転を確認しました。</p>
+      </article>
+      <article class="entry">
+        <img src="./img/cad-09_wiring_iso.webp" alt="Fusion で設計した Mark 1 の内部配置" loading="lazy" width="1400" height="1050">
+        <p class="entry-date" lang="en">Design</p>
+        <h3>設計はコードで</h3>
+        <p>筐体は Fusion のスクリプトで生成し、部品どうしの干渉を数十項目チェックしてから印刷しています。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- RESEARCH -->
+  <section class="research" id="research">
+    <h2 lang="en">Why direction?</h2>
+    <div class="research-cols">
+      <p>ナビの案内に従って歩くと、目的地には着けても、通った道や街の様子は記憶に残りにくい。PLANETES は「方向だけを示す」ことで、歩く人が自分で道を選び、まわりを見ながら進む余地を残します。不便さの中に価値を見いだす「不便益」の考え方とも重なります。</p>
+      <p>道順ではなく方向を示すナビゲーションは、振動で目的地の方角を伝える研究などでも試されてきました。PLANETES は、それを手に持てる実物の針で表現します。今後は、歩いたときの体験がどう変わるかを確かめていきます。</p>
+    </div>
+    <p class="cite" lang="en">Robinson, S., Jones, M., Eslambolchilar, P., Murray-Smith, R., &amp; Lindborg, M. (2010). “I Did It My Way”: Moving Away from the Tyranny of Turn-by-Turn Pedestrian Navigation. <i>MobileHCI 2010</i>, 341–344.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="foot-logo">PLANETES</p>
+  <p>RE: Archive シリーズ 第2作。</p>
+  <p class="foot-small">© 2026 PLANETES Project</p>
+</footer>
+</body>
+</html>

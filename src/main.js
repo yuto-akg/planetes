@@ -1,0 +1,120 @@
+import './style.css';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { PARTS } from './parts.js';
+
+gsap.registerPlugin(ScrollTrigger);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile = () => innerWidth < 760;
+
+// ---------- smooth scroll ----------
+if (!reduced) {
+  const lenis = new Lenis({ lerp: 0.11 });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+  document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+    const el = document.querySelector(a.getAttribute('href')); if (!el) return;
+    e.preventDefault(); lenis.scrollTo(el, { offset: 0 });
+  }));
+}
+
+// ---------- hero intro: one orchestrated moment ----------
+gsap.to('.hero-word span', { opacity: 1, y: 0, duration: 1.4, ease: 'expo.out', stagger: 0.07, delay: 0.25 });
+gsap.from('.hero-copy > *', { opacity: 0, y: 16, duration: 1.2, ease: 'power3.out', stagger: 0.12, delay: 0.9 });
+
+// bar appears once you leave the hero
+const bar = document.getElementById('bar');
+ScrollTrigger.create({ trigger: '#hero', start: 'bottom 85%', onEnter: () => bar.classList.add('is-shown'), onLeaveBack: () => bar.classList.remove('is-shown') });
+
+// ---------- word-by-word reveal (Apple-style) ----------
+document.querySelectorAll('[data-reveal-words]').forEach((el) => {
+  const isJa = el.lang !== 'en';
+  const html = el.innerHTML.split(/(<br>)/);
+  el.innerHTML = html.map((chunk) => chunk === '<br>' ? chunk
+    : (isJa ? chunk.split(/(?<=[、。])/) : chunk.split(/(\s+)/))
+        .map((w) => /^\s+$/.test(w) ? w : `<span class="w">${w}</span>`).join('')).join('');
+  const words = el.querySelectorAll('.w');
+  ScrollTrigger.create({
+    trigger: el, start: 'top 80%', end: 'bottom 45%', scrub: true,
+    onUpdate: (s) => { const n = Math.round(s.progress * words.length); words.forEach((w, i) => w.classList.toggle('on', i < n)); },
+  });
+  if (reduced) words.forEach((w) => w.classList.add('on'));
+});
+
+// ---------- 3D ----------
+const canvas = document.getElementById('gl');
+const stage = document.querySelector('.stage');
+const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+
+if (!hasGL) {
+  stage.querySelector('.stage-fallback').hidden = false;
+} else {
+  import('./scene.js').then(({ createScene }) => createScene(canvas, { reduced })).then((s3) => {
+    canvas.classList.add('is-ready');
+    window.__planetes = s3;
+    const heroView = () => s3.setView({ az: 0.62, el: 0.5, dist: 0.27, target: [0, 0.02, 0], shiftY: mobile() ? 0.06 : 0.05 });
+    heroView();
+
+    // canvas only matters while hero / inside / teardown are on screen
+    const zones = ['#hero', '#inside', '#teardown'];
+    const visible = new Set(['#hero']);
+    const sync = () => {
+      const on = visible.size > 0;
+      s3.setActive(on);
+      gsap.to(canvas, { opacity: on ? 1 : 0, duration: 0.5, overwrite: true });
+    };
+    zones.forEach((z) => ScrollTrigger.create({
+      trigger: z, start: 'top bottom', end: 'bottom top',
+      onToggle: (st) => { st.isActive ? visible.add(z) : visible.delete(z); sync(); },
+    }));
+
+    ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom top', onEnterBack: () => { s3.setMode('hero'); s3.setExplode(0); heroView(); } });
+
+    // inside: scroll scrubs the explode, steps light up in order
+    const steps = document.querySelectorAll('.inside-steps li');
+    ScrollTrigger.create({
+      trigger: '#inside', start: 'top top', end: 'bottom bottom', scrub: true,
+      onEnter: () => s3.setMode('inside'), onEnterBack: () => s3.setMode('inside'),
+      onUpdate: (st) => {
+        const p = st.progress;
+        const e = gsap.utils.clamp(0, 1, (p - 0.08) / 0.72);
+        s3.setExplode(e);
+        s3.setView({
+          az: 0.62 - p * 1.1, el: 0.3 + e * 0.08, dist: 0.34 + e * 0.4,
+          target: [0, 0.022 + e * 0.075, 0],
+          shiftX: mobile() ? 0 : 0.17, shiftY: mobile() ? 0.14 : 0, idle: false,
+        });
+        steps.forEach((li, i) => li.classList.toggle('on', e >= i * 0.24 + 0.02));
+      },
+    });
+
+    // teardown: buttons pick a part; drag to orbit
+    const card = { name: document.getElementById('part-name'), body: document.getElementById('part-body'), spec: document.getElementById('part-spec') };
+    const pills = document.querySelectorAll('.teardown-pills button');
+    const choose = (key) => {
+      pills.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.part === key)));
+      const d = PARTS[key];
+      card.name.textContent = d.name; card.body.textContent = d.body;
+      card.spec.innerHTML = d.spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+      s3.focus(key);
+    };
+    pills.forEach((b) => b.addEventListener('click', () => choose(b.dataset.part)));
+    ScrollTrigger.create({
+      trigger: '#teardown', start: 'top 55%', end: 'bottom 45%',
+      onToggle: (st) => {
+        stage.classList.toggle('is-interactive', st.isActive);
+        if (st.isActive) { s3.setMode('teardown'); choose(document.querySelector('.teardown-pills [aria-pressed="true"]')?.dataset.part || 'all'); }
+      },
+    });
+  }).catch((err) => {
+    console.error('[PLANETES] 3D failed', err);
+    stage.querySelector('.stage-fallback').hidden = false;
+  });
+}
+
+// nav highlight
+document.querySelectorAll('.bar-nav a').forEach((a) => {
+  ScrollTrigger.create({ trigger: a.getAttribute('href'), start: 'top 50%', end: 'bottom 50%', onToggle: (st) => a.classList.toggle('is-active', st.isActive) });
+});
