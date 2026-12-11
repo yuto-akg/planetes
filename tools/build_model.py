@@ -112,6 +112,20 @@ atom = join('AtomLite', [
 # needle/index line on the dial (the dial itself carries the index; a thin red bar marks "destination")
 needle = box('Needle', -0.8, 0.0, L['Zd1'], 0.8, 26.0, L['Zd1'] + 0.6, 'needle', 0.3)
 
+# 印刷部品の角を 0.35 mm 面取りする（実物の角は光を拾って枠や段差が見える。2026-12-12）
+for name in ('Shell', 'Base', 'Lid'):
+    o = bpy.data.objects[name]
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1.0), verts=bm.verts, edges=bm.edges)
+    bm.to_mesh(o.data); bm.free()
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
+    md = o.modifiers.new('bevel', 'BEVEL'); md.width = 0.35; md.segments = 3
+    md.limit_method = 'ANGLE'; md.angle_limit = math.radians(50); md.use_clamp_overlap = True
+    bpy.ops.object.modifier_apply(modifier='bevel')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT')
+
 # scale to meters, smooth-ish shading, origin at each part center (for explode animation)
 for o in list(bpy.data.objects):
     o.data.transform(Matrix.Scale(S, 4)); o.data.update()

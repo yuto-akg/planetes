@@ -22,10 +22,10 @@ const EXPLODE = {
 // 印刷部品はすべて黒 PLA（2026-12-12 の実物写真に合わせた）。
 // 上面は 45° の斜めの筋、側面はほぼ平ら。文字盤の表は造形台の型押しでつやのある細かい凹凸
 const PLA = {
-  Shell:  { color: 0x1d1d1d, roughness: 0.78 },
+  Shell:  { color: 0x181818, roughness: 0.78, ring: 1 },
   Rotor:  { color: 0x121212, roughness: 0.7, plate: 1, density: 0 },
-  Base:   { color: 0x1b1b1b, roughness: 0.76 },
-  Lid:    { color: 0x1c1c1c, roughness: 0.76 },
+  Base:   { color: 0x171717, roughness: 0.76 },
+  Lid:    { color: 0x181818, roughness: 0.76 },
   Sector: { color: 0x161616, roughness: 0.72, plate: 1, density: 0 },
 };
 // 針：文字盤の三角の穴を下から埋める赤い三角（頂点が外周側）
@@ -55,9 +55,10 @@ export async function createScene(canvas, { reduced = false } = {}) {
 
   // 光：右上の暖かいキーライト、後ろからの冷たい縁取り、下からの弱い補助
   const key = new THREE.DirectionalLight(0xfff1df, 0.55); key.position.set(0.08, 0.5, 0.12);
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -0.15, right: 0.15, top: 0.15, bottom: -0.15, near: 0.05, far: 1.2 });
-  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.002; key.shadow.radius = 10;
+  key.castShadow = true; key.shadow.mapSize.set(4096, 4096);
+  Object.assign(key.shadow.camera, { left: -0.12, right: 0.12, top: 0.12, bottom: -0.12, near: 0.2, far: 0.8 });
+  // 深さ 1 mm の凹パネルや枠の段差にも細い影が落ちるよう、偏りを小さくする
+  key.shadow.bias = -0.00008; key.shadow.normalBias = 0.00015; key.shadow.radius = 2.5;
   const rim = new THREE.DirectionalLight(0xf0f0f0, 0.7); rim.position.set(-0.3, 0.18, -0.35);
   const rim2 = new THREE.DirectionalLight(0xc6a06e, 0.45); rim2.position.set(0.35, 0.05, -0.3);
   scene.add(key, rim, rim2, new THREE.HemisphereLight(0x8a8a8a, 0x202020, 0.45));

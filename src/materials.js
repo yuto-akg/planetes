@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const GLSL_HEAD = /* glsl */`
-uniform float uFlake; uniform float uDensity; uniform float uLayer; uniform float uHatch; uniform float uPlate; varying vec3 vPla; varying vec3 vPlaN;
+uniform float uFlake; uniform float uDensity; uniform float uLayer; uniform float uHatch; uniform float uPlate; uniform float uRing; varying vec3 vPla; varying vec3 vPlaN;
 float plaH13(vec3 p3){ p3 = fract(p3 * .1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 vec3 plaH33(vec3 p3){ p3 = fract(p3 * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yxx) * p3.zyx); }
 // 2D の値ノイズ（造形台の凹凸用）
@@ -31,10 +31,12 @@ const GLSL_PLA = /* glsl */`
   float k = floor(lv), fr = fract(lv);
   float hw = mix(sin(hd / (0.42 * exp2(k)) * 6.2831853), sin(hd / (0.42 * exp2(k + 1.0)) * 6.2831853), fr);
   float hamp = uHatch * horiz * (1.0 - plate) * pow(0.62, lv);
+  // 文字盤まわりの丸い縁（r 31.9 mm まで）は斜めの筋ではなく細かいギザギザなので、平らなつや消しにする
+  hamp *= mix(1.0, smoothstep(31.6, 32.2, length(P.xz)), uRing);
   vec3 hV = normalize((viewMatrix * vec4(0.7071, 0.0, 0.7071, 0.0)).xyz);
-  normal = normalize(normal + hV * hw * 0.3 * hamp);
-  diffuseColor.rgb *= 1.0 + hw * 0.16 * hamp;
-  roughnessFactor += hw * 0.07 * hamp;
+  normal = normalize(normal + hV * hw * 0.17 * hamp);
+  diffuseColor.rgb *= 1.0 + hw * 0.08 * hamp;
+  roughnessFactor += hw * 0.04 * hamp;
   // 文字盤の表：造形台の型押しのつやのある凹凸。光がつぶつぶに反射する
   if (plate > 0.001) {
     vec2 q = P.xz; float e = 0.045;
@@ -73,11 +75,11 @@ const GLSL_PLA = /* glsl */`
 }
 `;
 
-export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, envMapIntensity = 1 }) {
+export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, ring = 0, envMapIntensity = 1 }) {
   const m = new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, envMapIntensity });
   const u = {
     uLocal: { value: new THREE.Matrix4() },
-    uFlake: { value: flake }, uDensity: { value: density }, uLayer: { value: layer }, uHatch: { value: hatch }, uPlate: { value: plate },
+    uFlake: { value: flake }, uDensity: { value: density }, uLayer: { value: layer }, uHatch: { value: hatch }, uPlate: { value: plate }, uRing: { value: ring },
   };
   m.userData.pla = u;
   m.onBeforeCompile = (sh) => {
@@ -104,8 +106,8 @@ export function studioEnvironment(renderer) {
   };
   panel(5, 5, 0.9, [0, 7, 0.5]);                 // 真上のソフトボックス
   panel(1.2, 7, 5.5, [6, 1.5, 2.5], 0xfffaf4);    // 右手前の細長いライト
-  panel(6, 3, 1.1, [0, 0.6, 7]);                 // 正面の大きな弱い面光源（側面を見せる）
-  panel(6, 3, 0.8, [-7, 0.4, 3]);                // 左手前の弱い面光源
+  panel(6, 3, 1.7, [0, 0.6, 7]);                 // 正面の大きな弱い面光源（側面を見せる）
+  panel(6, 3, 1.2, [-7, 0.4, 3]);                // 左手前の弱い面光源
   panel(1.0, 7, 3.2, [-6, 1.2, -2], 0xf4f4f4);    // 左奥の細長いライト
   panel(7, 1.0, 1.6, [0, 2.5, -6.5]);            // 奥の横長ライト（輪郭を出す）
   panel(14, 14, 0.06, [0, -6, 0]);               // 床からのわずかな照り返し
