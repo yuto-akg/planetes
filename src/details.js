@@ -19,7 +19,7 @@ const M = {
   whitePlastic: () => new THREE.MeshPhysicalMaterial({ color: 0xf1efe9, roughness: 0.42, clearcoat: 0.2 }),
   motor: () => new THREE.MeshStandardMaterial({ color: 0xbfc3c8, metalness: 1, roughness: 0.32 }),
   pcb: () => new THREE.MeshStandardMaterial({ color: 0x0e5b34, roughness: 0.5 }),
-  sticker: (map) => new THREE.MeshPhysicalMaterial({ map, color: 0xb0b0b0, roughness: 0.5, clearcoat: 0.1, clearcoatRoughness: 0.5 }),
+  sticker: (map, tint = 0xb0b0b0) => new THREE.MeshPhysicalMaterial({ map, color: tint, roughness: 0.5, clearcoat: 0.1, clearcoatRoughness: 0.5 }),
   atomGrey: () => new THREE.MeshPhysicalMaterial({ color: 0x5c5e63, roughness: 0.5, clearcoat: 0.12 }),
   blackPlastic: () => new THREE.MeshPhysicalMaterial({ color: 0x111113, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.4 }),
   abs: () => new THREE.MeshPhysicalMaterial({ color: 0x0f0f11, roughness: 0.48, clearcoat: 0.18 }),
@@ -51,17 +51,18 @@ export function screw(headD = 3.8, headH = 1.3) {
 
 // ---- SG92R ----
 function servoLabel() {
-  return canvasTex(1024, 512, (g, w, h) => {
-    g.fillStyle = '#f4f3ef'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#16307a'; g.fillRect(0, 0, w, 96);
-    g.fillStyle = '#ffffff'; g.font = '600 58px "Instrument Sans Variable", Arial, sans-serif'; g.textBaseline = 'middle';
-    g.fillText('MICRO SERVO', 44, 50);
-    g.fillStyle = '#111'; g.font = '800 210px "Instrument Sans Variable", Arial, sans-serif';
-    g.fillText('SG92R', 36, 255);
-    g.fillStyle = '#16307a'; g.font = '600 50px "Instrument Sans Variable", Arial, sans-serif';
-    g.fillText('CARBON FIBER GEAR', 44, 400);
-    g.fillStyle = '#555'; g.font = '500 40px "Instrument Sans Variable", Arial, sans-serif';
-    g.fillText('4.8–6V  ·  9g', 44, 460);
+  // 実物（2026-12-12 撮影）：えんじ色の地にクリーム色の文字と枠、中央の黒い帯に SG92R
+  return canvasTex(1024, 724, (g, w, h) => {
+    const cream = '#efe3c6';
+    g.fillStyle = '#5a2544'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = cream; g.lineWidth = 7; g.strokeRect(26, 26, w - 52, h - 52);
+    g.fillStyle = cream; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 128px Arial, "Helvetica Neue", sans-serif'; g.fillText('Tower Pro', w / 2, 158);
+    g.fillStyle = '#0b0b0c'; g.fillRect(40, 268, w - 80, 180);
+    g.strokeStyle = cream; g.lineWidth = 6; g.strokeRect(58, 284, w - 116, 148);
+    g.fillStyle = cream; g.font = '700 132px Arial, "Helvetica Neue", sans-serif'; g.fillText('SG92R', w / 2, 362);
+    g.fillRect(40, 466, w - 80, 6);
+    g.font = '700 116px Arial, "Helvetica Neue", sans-serif'; g.fillText('Micro servo', w / 2, 586);
   });
 }
 
@@ -91,11 +92,11 @@ export function buildServo(bb) {
   earGeo.scale(0.001, 0.001, 0.001);
   g.add(mesh(earGeo, shell, ...P(cx, 17.6, -6.5)));
 
-  // 出力軸まわり：大きな丸い台座と、隣の小さなふくらみ、白いスプライン軸
+  // 出力軸まわり：大きな丸い台座と、隣の小さなふくらみ、黒いスプライン軸
   g.add(mesh(new THREE.CylinderGeometry(mm(5.6), mm(5.8), mm(4.3), 48), shell, ...P(cx, top + 2.15, 0)));
   g.add(mesh(new THREE.CylinderGeometry(mm(2.9), mm(3.0), mm(2.4), 32), shell, ...P(cx, top + 1.2, -5.6)));
   const spline = new THREE.CylinderGeometry(mm(2.4), mm(2.4), mm(tip - top - 4.3), 22);
-  g.add(mesh(spline, M.whitePlastic(), ...P(cx, top + 4.3 + (tip - top - 4.3) / 2, 0)));
+  g.add(mesh(spline, M.gear(), ...P(cx, top + 4.3 + (tip - top - 4.3) / 2, 0)));
 
   // 中身（透けて見える）：モーター、黒い歯車、基板
   g.add(mesh(new THREE.CylinderGeometry(mm(4.4), mm(4.4), mm(12), 32), M.motor(), ...P(cx, zb + 9, -12.2)));
@@ -107,7 +108,7 @@ export function buildServo(bb) {
   g.add(mesh(new THREE.BoxGeometry(mm(9.5), mm(0.8), mm(9)), M.pcb(), ...P(cx, zb + 1.6, -3)));
 
   // 側面のシール（両面）
-  const lab = M.sticker(servoLabel());
+  const lab = M.sticker(servoLabel(), 0xc8c8c8);
   const labGeo = new THREE.PlaneGeometry(mm(17), mm(Math.min(12.5, 17.6 - zb - 4.6)));
   const ly = (zb + 3.4 + 17.4) / 2;
   const a = mesh(labGeo, lab, ...P(25.62, ly, cz)); a.rotation.y = Math.PI / 2;
@@ -155,7 +156,8 @@ export function buildAtom(bb) {
   g.add(mesh(new RoundedBoxGeometry(mm(5), mm(4), mm(8.6), 2, mm(0.5)), M.blackPlastic(), ...P(x1 - 2.4, z1 + 2, 4)));
   const pin = M.steel();
   for (const z of [1.5, 4, 6.5]) g.add(mesh(new THREE.BoxGeometry(mm(1.6), mm(0.3), mm(1.2)), pin, ...P(x1 - 2.6, z1 + 4.05, z)));
-  g.add(mesh(new RoundedBoxGeometry(mm(4.4), mm(3.2), mm(8), 2, mm(0.4)), M.whitePlastic(), ...P(x0 + 2.4, z0 + 4, 0)));
+  // Grove（白・4 ピン）の差し込み口：中板の配線側（−z）の面
+  g.add(mesh(new RoundedBoxGeometry(mm(8.4), mm(3.4), mm(3.2), 2, mm(0.4)), M.whitePlastic(), ...P(-17, z0 + 3.2, -12.9)));
   return g;
 }
 
@@ -171,23 +173,42 @@ export function buildBattery(bb) {
   return g;
 }
 
-// ---- サーボから ATOM Lite へのケーブル（茶・赤・橙の 3 本並び） ----
+// ---- 配線（2026-12-12 の写真に合わせる） ----
+// 並んだ電線の束：中心線 path（mm）に沿って colors を横に並べる
+function bundle(path, colors, { r = 0.48, gap = 1.0 } = {}) {
+  const g = new THREE.Group();
+  const base = new THREE.CatmullRomCurve3(path.map(([x, y, z]) => new THREE.Vector3(mm(x), mm(y), mm(z))), false, 'centripetal');
+  const up = new THREE.Vector3(0, 1, 0);
+  colors.forEach((col, i) => {
+    const k = i - (colors.length - 1) / 2;
+    const pts = base.getSpacedPoints(80).map((p, j, arr) => {
+      const t = base.getTangentAt(j / (arr.length - 1));
+      const side = new THREE.Vector3().crossVectors(t, up);
+      if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+      return p.clone().addScaledVector(side.normalize(), mm(gap) * k);
+    });
+    g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, mm(r), 10, false), M.wire(col)));
+  });
+  return g;
+}
+
 export function buildCables() {
   const g = new THREE.Group(); g.name = 'Cables';
-  const path = [
+  // サーボ → ATOM Lite の黒い 3 ピン（茶・赤・橙）
+  g.add(bundle([
     [19.6, 21.0, -18.6], [19.4, 22.4, -23.0], [14, 22.7, -26.5], [4, 22.7, -26], [0.5, 23.2, -18],
     [0.5, 26, -6], [-1.0, 31.5, 1.5], [-4.6, 33.6, 4],
-  ].map(([x, y, z]) => new THREE.Vector3(mm(x), mm(y), mm(z)));
-  const base = new THREE.CatmullRomCurve3(path, false, 'centripetal');
-  const up = new THREE.Vector3(0, 1, 0);
-  [[0x5b2c12, -1], [0xc8201f, 0], [0xf2891d, 1]].forEach(([col, k]) => {
-    const pts = base.getSpacedPoints(80).map((p, i, arr) => {
-      const t = base.getTangentAt(i / (arr.length - 1));
-      const side = new THREE.Vector3().crossVectors(t, up).normalize();
-      return p.clone().addScaledVector(side, mm(1.0) * k);
-    });
-    const curve = new THREE.CatmullRomCurve3(pts);
-    g.add(mesh(new THREE.TubeGeometry(curve, 160, mm(0.48), 10, false), M.wire(col)));
-  });
+  ], [0x5b2c12, 0xc8201f, 0xf2891d]));
+  // ATOM Lite の Grove → 白い 4 ピンの中継コネクター（白・黄・赤・黒）
+  g.add(bundle([
+    [-17, 25.4, -14.6], [-17, 26.4, -18.5], [-16, 28.6, -22], [-13.5, 27.4, -23.6], [-12, 25.2, -23.9],
+  ], [0xf2f0ea, 0xf1c40f, 0xc8201f, 0x151515], { r: 0.45, gap: 0.95 }));
+  const housing = mesh(new RoundedBoxGeometry(mm(10.2), mm(4.6), mm(5.2), 2, mm(0.5)), M.whitePlastic(), mm(-12), mm(24.4), mm(-26.6));
+  g.add(housing);
+  for (let i = 0; i < 4; i++) g.add(mesh(new THREE.BoxGeometry(mm(1.1), mm(0.25), mm(3.4)), M.steel(), mm(-12 + (i - 1.5) * 2.0), mm(26.75), mm(-26.4)));
+  // 中継コネクター → 電池ボックス（赤・黒）。中板の端の切り欠きから下へ
+  g.add(bundle([
+    [-12, 24.2, -29.0], [-9, 23.4, -31.2], [0, 22.6, -32.6], [7, 21.4, -33.2], [9, 18.0, -33.0], [9, 15.0, -32.6],
+  ], [0xc8201f, 0x151515], { r: 0.5, gap: 1.05 }));
   return g;
 }

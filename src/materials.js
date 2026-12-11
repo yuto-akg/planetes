@@ -1,30 +1,66 @@
-// 実物に寄せるための素材：ラメ入りの黒い PLA（積層の筋・細かいザラつき・きらめく粒）と、撮影スタジオの照明環境。
+// 実物に寄せるための素材：黒い PLA（上面の斜めの筋・側面のかすかな積層・文字盤表の型押しの凹凸）と、撮影スタジオの照明環境。
+// 2026-12-12 の白背景の実物写真に合わせた。
 import * as THREE from 'three';
 
 const GLSL_HEAD = /* glsl */`
-uniform float uFlake; uniform float uDensity; uniform float uLayer; varying vec3 vPla;
+uniform float uFlake; uniform float uDensity; uniform float uLayer; uniform float uHatch; uniform float uPlate; varying vec3 vPla; varying vec3 vPlaN;
 float plaH13(vec3 p3){ p3 = fract(p3 * .1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 vec3 plaH33(vec3 p3){ p3 = fract(p3 * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yxx) * p3.zyx); }
+// 2D の値ノイズ（造形台の凹凸用）
+float plaN2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float a = plaH13(vec3(i, 3.1)), b = plaH13(vec3(i + vec2(1, 0), 3.1)), c = plaH13(vec3(i + vec2(0, 1), 3.1)), d = plaH13(vec3(i + vec2(1, 1), 3.1));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
+float plaBump(vec2 p){ return plaN2(p / 0.42) * 0.65 + plaN2(p / 0.19 + 7.3) * 0.35; }
 `;
 
 // 位置は「部品ごとの座標（mm）」なので、部品が動いても模様は表面に貼り付いたまま
 const GLSL_PLA = /* glsl */`
 {
   vec3 P = vPla;
-  // 0.2 mm の積層の筋（細かすぎて画面でちらつくときは消す）
+  vec3 N = normalize(vPlaN);
+  float horiz = smoothstep(0.75, 0.95, abs(N.y));        // 上面・下面
+  float plate = uPlate * smoothstep(0.75, 0.95, N.y);    // 造形台に接していた面（文字盤の表）
+  // 側面：0.2 mm の積層の筋（実物はほとんど見えないので弱め）
   float ly = P.y / 0.2;
   float laa = 1.0 - smoothstep(0.3, 0.8, fwidth(ly));
   vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-  normal = normalize(normal + upV * sin(ly * 6.2831853) * 0.24 * laa * uLayer);
+  normal = normalize(normal + upV * sin(ly * 6.2831853) * 0.24 * laa * uLayer * (1.0 - horiz));
+  // 上面：45° の斜めの筋（0.42 mm 幅の吐出線）
+  float hd = (P.x + P.z) / 0.42 / 1.41421356;
+  float haa = 1.0 - smoothstep(0.25, 0.7, fwidth(hd));
+  vec3 hV = normalize((viewMatrix * vec4(0.7071, 0.0, 0.7071, 0.0)).xyz);
+  float hw = sin(hd * 6.2831853);
+  normal = normalize(normal + hV * hw * 0.32 * haa * uHatch * horiz * (1.0 - plate));
+  roughnessFactor += hw * 0.05 * haa * uHatch * horiz * (1.0 - plate);
+  // 文字盤の表：造形台の型押しのつやのある凹凸。光がつぶつぶに反射する
+  if (plate > 0.001) {
+    vec2 q = P.xz; float e = 0.045;
+    float h0 = plaBump(q), hx = plaBump(q + vec2(e, 0.0)), hz = plaBump(q + vec2(0.0, e));
+    float pfw = fwidth(q.x / 0.19) + fwidth(q.y / 0.19);
+    float paa = 1.0 - smoothstep(0.5, 1.8, pfw);
+    vec3 gL = vec3(-(hx - h0) / e, 0.0, -(hz - h0) / e) * 0.16;
+    normal = normalize(normal + (viewMatrix * vec4(gL, 0.0)).xyz * paa * plate);
+    roughnessFactor = mix(roughnessFactor, mix(0.62, 0.2 + (1.0 - h0) * 0.18, paa), plate);
+    diffuseColor.rgb *= mix(1.0, 0.75 + h0 * 0.35, plate);
+    // 遠くからでも見える、凹凸の頂点のきらめき（粒ごとに向きがばらばら）
+    vec3 sc = vec3(floor(q / 0.36), 5.0);
+    float sp = step(0.62, plaH13(sc)) * plate;
+    float sfw = fwidth(q.x / 0.36) + fwidth(q.y / 0.36);
+    sp *= mix(1.0, 0.45, smoothstep(0.8, 3.0, sfw));
+    vec3 sn = normalize(plaH33(sc) * 2.0 - 1.0); sn.y = abs(sn.y) * 1.6;
+    vec3 snV = normalize((viewMatrix * vec4(normalize(sn), 0.0)).xyz);
+    normal = normalize(mix(normal, snV, 0.75 * sp));
+    roughnessFactor = mix(roughnessFactor, 0.16, sp);
+  }
   // 造形面の細かいザラつき
   vec3 g = plaH33(floor(P / 0.09)) - 0.5;
   float gfw = fwidth(P.x / 0.09) + fwidth(P.y / 0.09) + fwidth(P.z / 0.09);
-  normal = normalize(normal + (viewMatrix * vec4(g, 0.0)).xyz * 0.14 * (1.0 - smoothstep(0.8, 2.4, gfw)));
-  // ラメの粒：向きがばらばらの小さな金属片
+  normal = normalize(normal + (viewMatrix * vec4(g, 0.0)).xyz * 0.12 * (1.0 - plate) * (1.0 - smoothstep(0.8, 2.4, gfw)));
+  // ごくまばらな光る粒
   vec3 c = floor(P / uFlake);
   float flake = step(1.0 - uDensity, plaH13(c + 17.0));
   float ffw = fwidth(P.x / uFlake) + fwidth(P.y / uFlake) + fwidth(P.z / uFlake);
-  flake *= mix(1.0, 0.03, smoothstep(0.5, 1.6, ffw));
+  flake *= mix(1.0, 0.03, smoothstep(0.5, 1.6, ffw)) * (1.0 - plate);
   vec3 fnV = normalize((viewMatrix * vec4(normalize(plaH33(c) * 2.0 - 1.0), 0.0)).xyz);
   if (dot(fnV, normal) < 0.0) fnV = -fnV;
   normal = normalize(mix(normal, fnV, 0.8 * flake));
@@ -34,18 +70,18 @@ const GLSL_PLA = /* glsl */`
 }
 `;
 
-export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.04, layer = 1, envMapIntensity = 1 }) {
+export function makePLA({ color, roughness = 0.62, flake = 0.17, density = 0.012, layer = 0.35, hatch = 1, plate = 0, envMapIntensity = 1 }) {
   const m = new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, envMapIntensity });
   const u = {
     uLocal: { value: new THREE.Matrix4() },
-    uFlake: { value: flake }, uDensity: { value: density }, uLayer: { value: layer },
+    uFlake: { value: flake }, uDensity: { value: density }, uLayer: { value: layer }, uHatch: { value: hatch }, uPlate: { value: plate },
   };
   m.userData.pla = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform mat4 uLocal;\nvarying vec3 vPla;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPla = (uLocal * vec4(position, 1.0)).xyz * 1000.0;');
+      .replace('#include <common>', '#include <common>\nuniform mat4 uLocal;\nvarying vec3 vPla;\nvarying vec3 vPlaN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPla = (uLocal * vec4(position, 1.0)).xyz * 1000.0;\nvPlaN = mat3(uLocal) * objectNormal;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + GLSL_HEAD)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + GLSL_PLA);

@@ -19,15 +19,17 @@ const EXPLODE = {
   Battery:  { v: [-0.050, -0.002, 0], at: 0.72 },
   Base:     { v: [0, 0, 0],          at: 1.0 },
 };
-// 印刷部品はすべてラメ入りの黒 PLA（実物の r5 と同じ）。上面は造形台の面なので粒が目立つ
+// 印刷部品はすべて黒 PLA（2026-12-12 の実物写真に合わせた）。
+// 上面は 45° の斜めの筋、側面はほぼ平ら。文字盤の表は造形台の型押しでつやのある細かい凹凸
 const PLA = {
-  Shell:  { color: 0x151518, roughness: 0.6 },
-  Rotor:  { color: 0x0b0b0d, roughness: 0.7, density: 0.06, layer: 0.6 },
-  Base:   { color: 0x18181b, roughness: 0.58 },
-  Lid:    { color: 0x19191c, roughness: 0.58 },
-  Sector: { color: 0x151518, roughness: 0.66, density: 0.06 },
+  Shell:  { color: 0x1e1e21, roughness: 0.64 },
+  Rotor:  { color: 0x101012, roughness: 0.4, plate: 1, density: 0 },
+  Base:   { color: 0x18181b, roughness: 0.6 },
+  Lid:    { color: 0x19191c, roughness: 0.6 },
+  Sector: { color: 0x151518, roughness: 0.64 },
 };
-const NEEDLE = { color: 0xff514c, roughness: 0.35, emissive: 0xff2a24, emissiveIntensity: 0.9 };
+// 針：文字盤の縁近くに埋めた赤い三角（先端が中心を向く）
+const NEEDLE = { color: 0xff5a45, roughness: 0.55, emissive: 0xff2a1a, emissiveIntensity: 0.18 };
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const damp = (cur, target, k, dt) => cur + (target - cur) * (1 - Math.exp(-k * dt));
@@ -90,7 +92,14 @@ export async function createScene(canvas, { reduced = false } = {}) {
 
   // 文字盤と針は同じ回転軸、扇形歯車は自分の軸で回る
   const dial = new THREE.Group(); dial.name = 'Dial'; model.add(dial);
-  dial.attach(parts.Rotor); dial.attach(parts.Needle);
+  dial.attach(parts.Rotor); parts.Needle.removeFromParent();
+  {
+    const tri = new THREE.Shape(); tri.moveTo(0, 21.6); tri.lineTo(-2.7, 26.2); tri.lineTo(2.7, 26.2); tri.closePath();
+    const geo = new THREE.ExtrudeGeometry(tri, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.25, bevelSegments: 2 });
+    geo.rotateX(-Math.PI / 2); geo.scale(0.001, 0.001, 0.001);
+    const needle = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial(NEEDLE));
+    needle.name = 'Needle'; needle.position.y = 0.0384; needle.castShadow = true; dial.add(needle); parts.Needle = needle;
+  }
   const sectorP = new THREE.Group(); sectorP.name = 'SectorP'; sectorP.position.set(SECTOR_AXIS_X, 0, 0); model.add(sectorP);
   sectorP.attach(parts.Sector);
 
@@ -183,7 +192,7 @@ export async function createScene(canvas, { reduced = false } = {}) {
         fade[k] = damp(fade[k], want, 7, dt);
         mats[k].forEach((m) => setFade(m, fade[k]));
       }
-      cableFade = damp(cableFade, state.focus ? 0 : 1 - smooth(0.02, 0.12, state.explode), 8, dt);
+      cableFade = damp(cableFade, state.focus ? 0 : 1 - smooth(0.2, 0.27, state.explode), 8, dt);
       cables.visible = cableFade > 0.01;
       cableMats.forEach((m) => setFade(m, cableFade));
       if (ao) ao.enabled = !state.focus || state.focus === 'all';
