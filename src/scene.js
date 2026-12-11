@@ -22,7 +22,7 @@ const EXPLODE = {
 // 印刷部品はすべて黒 PLA（2026-12-12 の実物写真に合わせた）。
 // 上面は 45° の斜めの筋、側面はほぼ平ら。文字盤の表は造形台の型押しでつやのある細かい凹凸
 const PLA = {
-  Shell:  { color: 0x121212, roughness: 0.6, ring: 1, coat: 0.45 },
+  Shell:  { color: 0x121212, roughness: 0.6, ring: 1, coat: 0.45, topCoat: 0.25, sideCoat: 1.35, topDark: 0.78 },
   Rotor:  { color: 0x0f0f0f, roughness: 0.7, plate: 1, density: 0, coat: 0.25, coatRoughness: 0.5 },
   Base:   { color: 0x121212, roughness: 0.6, coat: 0.4 },
   Lid:    { color: 0x131313, roughness: 0.6, coat: 0.4 },
