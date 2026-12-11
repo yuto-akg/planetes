@@ -23,10 +23,11 @@ const EXPLODE = {
 // 上面は 45° の斜めの筋、側面はほぼ平ら。文字盤の表は造形台の型押しでつやのある細かい凹凸
 const PLA = {
   Shell:  { color: 0x121212, roughness: 0.6, ring: 1, coat: 0.45, topCoat: 0.08, sideCoat: 1.35, topDark: 0.6, topRough: 0.24, matteBelow: 8.0 },
-  Rotor:  { color: 0x0a0a0a, roughness: 0.72, plate: 1, density: 0, coat: 0.1, coatRoughness: 0.55, envMapIntensity: 0.4 },
-  Base:   { color: 0x121212, roughness: 0.6, coat: 0.4, matteBelow: 8.0 },
-  Lid:    { color: 0x131313, roughness: 0.6, coat: 0.4 },
-  Sector: { color: 0x121212, roughness: 0.66, plate: 1, density: 0, coat: 0.3 },
+  Rotor:  { color: 0x070707, roughness: 0.75, plate: 1, density: 0, coat: 0.08, coatRoughness: 0.6, envMapIntensity: 0.32 },
+  // 土台・中板・扇形歯車も外装と同じ質感にそろえる（2026-12-12）
+  Base:   { color: 0x121212, roughness: 0.6, coat: 0.45, topCoat: 0.08, sideCoat: 1.35, topDark: 0.6, topRough: 0.24, matteBelow: 8.0 },
+  Lid:    { color: 0x121212, roughness: 0.6, coat: 0.45, topCoat: 0.08, sideCoat: 1.35, topDark: 0.6, topRough: 0.24 },
+  Sector: { color: 0x080808, roughness: 0.75, plate: 1, density: 0, coat: 0.1, coatRoughness: 0.6, envMapIntensity: 0.35, topCoat: 0.08, sideCoat: 1.35 },
 };
 // 針：文字盤の三角の穴を下から埋める赤い三角（頂点が外周側）
 const NEEDLE = { color: 0xff5a45, roughness: 0.6, emissive: 0xff2a1a, emissiveIntensity: 0.12 };
