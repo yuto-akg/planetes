@@ -39,7 +39,8 @@ const angDamp = (cur, target, k, dt) => {
   return cur + d * (1 - Math.exp(-k * dt));
 };
 
-export async function createScene(canvas, { reduced = false } = {}) {
+// manual: 自動で描画せず、step(dt) で 1 コマずつ進める（映像の書き出し用）
+export async function createScene(canvas, { reduced = false, manual = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -145,7 +146,7 @@ export async function createScene(canvas, { reduced = false } = {}) {
     azT: 0.62, elT: 0.42, distT: 0.36, targetT: new THREE.Vector3(0, 0.022, 0),
     shiftX: 0, shiftXT: 0, shiftY: 0, shiftYT: 0,
     focus: null, dragging: false, userAz: 0, userEl: 0,
-    mode: 'hero', active: true, idleAz: true,
+    mode: 'hero', active: true, idleAz: true, yaw: 0, autoSeek: true,
   };
   const fade = {}; for (const k in movers) fade[k] = 1;
 
@@ -175,10 +176,15 @@ export async function createScene(canvas, { reduced = false } = {}) {
   // ---- per-frame ----
   const clock = new THREE.Timer();
   const tmp = new THREE.Vector3();
+  let simT = 0;
   function frame() {
-    clock.update(); const dt = Math.min(clock.getDelta(), 0.05), t = clock.getElapsed();
+    clock.update(); tick(Math.min(clock.getDelta(), 0.05), clock.getElapsed());
+    requestAnimationFrame(frame);
+  }
+  function tick(dt, t) {
+    model.rotation.y = state.yaw;
     if (state.active) {
-      if (state.mode === 'hero' || state.mode === 'teardown') {
+      if (state.autoSeek && (state.mode === 'hero' || state.mode === 'teardown')) {
         nextSeek -= dt; if (nextSeek <= 0) { seek(); nextSeek = 2.6 + Math.random() * 2; }
       }
       state.heading = reduced ? state.headingT : angDamp(state.heading, state.headingT, 2.2, dt);
@@ -217,9 +223,8 @@ export async function createScene(canvas, { reduced = false } = {}) {
       camera.setViewOffset(w, h, -state.shiftX * w, -state.shiftY * h, w, h);
       if (composer) composer.render(dt); else renderer.render(scene, camera);
     }
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  if (!manual) requestAnimationFrame(frame);
 
   // ---- public API ----
   const PART_TARGET = {
@@ -244,6 +249,8 @@ export async function createScene(canvas, { reduced = false } = {}) {
       const tg = PART_TARGET[key] || [0, 0.03, 0];
       this.setView({ az: 0.75, el: 0.5, dist: key === 'Shell' ? 0.32 : 0.24, target: tg, shiftX: innerWidth > 900 ? -0.07 : 0, shiftY: 0.06, idle: false });
     },
+    step(dt) { simT += dt; tick(dt, simT); },
+    renderer,
     snapshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
   };
 }
