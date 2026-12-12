@@ -58,7 +58,7 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     psep = b.node('ShaderNodeSeparateXYZ'); b.link(geo.outputs['Position'], psep.inputs[0])
     X, Y, Nz, Zw = sep.outputs[0], sep.outputs[1], nsep.outputs[2], psep.outputs[2]
     up = b.smooth(0.75, 0.95, Nz)
-    base = lin(color_hex); tint = (0.95, 1.0, 1.02)   # 実物の黒はわずかに青緑寄り（写真の側面は RGB 26,30,31）
+    base = lin(color_hex); tint = (0.95, 1.0, 1.02) if color_hex < 0x80 else (1.0, 0.995, 0.98)   # 実物の黒はわずかに青緑寄り（写真の側面は RGB 26,30,31）
     if plate:
         # 文字盤の表：造形台（PEI シート）の型押し。実物写真 IMG_2384 に合わせ、幅 0.3 mm・長さ 0.5〜1.5 mm の
         # 細長いうねり。地は黒く、うねりの肩だけがつやっと光る
@@ -96,7 +96,7 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     b.link(b2.outputs['Normal'], bsdf.inputs['Normal'])
     # 色：上面は暗く
     col = b.math('MULTIPLY', base, b.mix(1.0, top_dark, up))
-    col = b.math('MULTIPLY', col, b.math('ADD', 1.0, b.math('MULTIPLY', b.math('MULTIPLY', wave, hm), arg('--ha', 0.35))))
+    col = b.math('MULTIPLY', col, b.math('ADD', 1.0, b.math('MULTIPLY', b.math('MULTIPLY', wave, hm), arg('--ha', 0.35 if color_hex < 0x80 else 0.05))))
     cc = b.node('ShaderNodeCombineColor'); [b.link(b.math('MULTIPLY', col, tint[i]), cc.inputs[i]) for i in range(3)]; b.link(cc.outputs[0], bsdf.inputs['Base Color'])
     rough_o = b.math('ADD', rough, b.math('MULTIPLY', up, top_rough))
     coat_o = b.math('MULTIPLY', coat, b.mix(side_coat, top_coat, up))
@@ -111,8 +111,10 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     bsdf.inputs['Coat Roughness'].default_value = 0.42
     return m
 
-shell_m = pla('Shell', 0x12, 0.6, 0.45, 0.08 / 1, 1.35, 0.6, 0.24, ring=True, matte_below=0.008)
-base_m = pla('Base', 0x12, 0.6, 0.45, 0.08, 1.35, 0.6, 0.24, matte_below=0.008)
+BODY = int(arg('--body', '12'), 16)   # 外装の色（灰色の明るさ 16進）。白は c8 前後
+TD = 0.6 if BODY < 0x80 else 0.96
+shell_m = pla('Shell', BODY, 0.6, 0.45, 0.08 / 1, 1.35, TD, 0.24, ring=True, matte_below=0.008)
+base_m = pla('Base', BODY, 0.6, 0.45, 0.08, 1.35, TD, 0.24, matte_below=0.008)
 dial_m = pla('Dial', 0x07, 0.75, 0.08, 1, 1, 1, 0, plate=True)
 for o, mt in ((bpy.data.objects['Shell'], shell_m), (bpy.data.objects['Base'], base_m), (bpy.data.objects['Rotor'], dial_m)):
     o.data.materials.clear(); o.data.materials.append(mt)
