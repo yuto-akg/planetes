@@ -9,7 +9,7 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(name, default):
     return type(default)(argv[argv.index(name) + 1]) if name in argv else default
 TEST = arg('--test', -1); SAMPLES = arg('--samples', 64)
-M = json.load(open(ROOT + '/tools/film_motion.json', encoding='utf-8'))
+M = json.load(open(ROOT + '/tools/' + arg('--motion', 'film_motion.json'), encoding='utf-8'))
 FPS = M['fps']; N = round(M['duration'] * FPS)
 START = arg('--start', 0); END = arg('--end', N - 1)
 OUT = ROOT + '/_build/film_blender/'
@@ -146,7 +146,7 @@ for name in ('Shell', 'Base'): bpy.data.objects[name].parent = body
 for o in (bpy.data.objects['Rotor'], needle): o.parent = dial
 
 # ---- 床（影だけ写す）と光：three.js の撮影スタジオと同じ配置・明るさ ----
-bpy.ops.mesh.primitive_plane_add(size=3, location=(0, 0, 0)); floor = bpy.context.active_object
+bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); floor = bpy.context.active_object
 floor.is_shadow_catcher = True
 floor.visible_glossy = False; floor.visible_diffuse = False; floor.visible_transmission = False   # 影だけ写し、本体には映り込まない
 fm = bpy.data.materials.new('Floor'); fm.use_nodes = True; fm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.9, 0.9, 0.9, 1)
@@ -207,6 +207,17 @@ cam_d = bpy.data.cameras.new('Cam'); cam_d.sensor_fit = 'VERTICAL'; cam_d.angle_
 cam_d.clip_start = 0.005; cam_d.clip_end = 20
 cam = bpy.data.objects.new('Cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
 
+# 光の一周（--motion に light がある場合）：床の影用の Top 以外の光をまとめて回す
+rig = bpy.data.objects.new('LightRig', None); sc.collection.objects.link(rig)
+for o in list(sc.collection.all_objects):
+    if o.name != 'Top' and (o.type == 'LIGHT' or (o.type == 'MESH' and o.data.materials and o.data.materials[0].name.startswith('Panel'))): o.parent = rig
+def light_at(t):
+    K = M.get('light') or [[0, 0]]
+    for (t0, a), (t1, b) in zip(K, K[1:]):
+        if t <= t1:
+            u = max(0, (t - t0) / (t1 - t0)); return math.radians(a + (b - a) * u * u * (3 - 2 * u))
+    return math.radians(K[-1][1])
+
 # ---- 動き（three.js 版と同じ計算：ばね・遅れて追う針・減衰つきカメラ） ----
 def step_keys(keys, t):
     v = keys[0][1]
@@ -238,6 +249,7 @@ for i in range(N):
 
 def pose(i):
     yaw, head, (az, el, dist, ty) = frames[i]
+    rig.rotation_euler = (0, 0, light_at(i * dt))
     body.rotation_euler = (0, 0, yaw); dial.rotation_euler = (0, 0, head)
     tgt = Vector((0, 0, ty))
     cam.location = tgt + to_b((dist * math.cos(el) * math.sin(az), dist * math.sin(el), dist * math.cos(el) * math.cos(az)))
@@ -273,9 +285,20 @@ if '--crop' in argv:   # 文字盤のあたりだけ描く（試し描き用）�
     sc.render.use_border = True; sc.render.use_crop_to_border = True
     sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = map(float, arg('--crop', '').split(','))
 OUT = arg('--out', OUT)
+# 動きをキーフレームにして、速い動きに自然なブレ（モーションブラー）を入れる
+q = None
+for i in range(N):
+    pose(i)
+    if q: cam.rotation_euler = cam.rotation_euler.to_quaternion().to_euler('XYZ', q)
+    q = cam.rotation_euler.copy()
+    for o, ps in ((body, ('rotation_euler',)), (dial, ('rotation_euler',)), (rig, ('rotation_euler',)), (cam, ('location', 'rotation_euler'))):
+        for pr in ps: o.keyframe_insert(pr, frame=i)
+sc.render.fps = FPS; sc.render.use_motion_blur = '--noblur' not in argv; sc.render.motion_blur_shutter = 0.5
+sc.render.use_persistent_data = True   # コマごとの準備を使い回して速くする
 rng = [TEST] if TEST >= 0 else range(START, END + 1)
 for i in rng:
-    pose(i); bpy.context.view_layer.update()
+    if os.path.exists(OUT + f'f{i:04d}.png') and '--resume' in argv: continue   # 途中で止まっても続きから
+    sc.frame_set(i)
     sc.render.filepath = OUT + f'f{i:04d}.png'
     bpy.ops.render.render(write_still=True)
     print('FRAME', i, flush=True)
