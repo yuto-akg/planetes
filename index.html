@@ -17,7 +17,7 @@
 <header class="bar" id="bar">
   <a class="bar-logo" href="#top" aria-label="PLANETES トップへ">PLANETES</a>
   <nav class="bar-nav" aria-label="ページ内">
-    <a href="#inside">Mark 1</a>
+    <a href="#look">Mark 1</a>
     <a href="#app">App</a>
     <a href="#series">Series</a>
     <a href="#journal">Journal</a>
@@ -48,6 +48,23 @@
   <section class="idea" id="idea">
     <h2 class="idea-en" lang="en" data-reveal-words>No routes.<br>Just a direction.</h2>
     <p class="idea-ja" data-reveal-words>地図アプリは、曲がる角まで教えてくれる。PLANETES が示すのは、目的地がどちらにあるかだけ。どの道を選ぶか、どこで寄り道するかは、歩く人が決めます。</p>
+  </section>
+
+  <!-- LOOK (Blender の映像をスクロールで進める) -->
+  <section class="film" id="look" aria-labelledby="look-title">
+    <div class="film-pin">
+      <h2 id="look-title" lang="en">Meet Mark 1.</h2>
+      <div class="film-view" role="img" aria-label="Mark 1 を横、斜め、真上から順に見た CG 映像">
+        <img src="./film/look/048.webp" alt="" width="720" height="720" loading="lazy">
+        <canvas width="720" height="720"></canvas>
+      </div>
+      <ol class="film-lines">
+        <li class="on">電池もモーターも、この箱の中に。</li>
+        <li>文字盤の細かな凹凸が、光を拾う。</li>
+        <li>赤い三角が、目的地の方角。</li>
+      </ol>
+      <p class="film-note">設計データから作った CG です。</p>
+    </div>
   </section>
 
   <!-- INSIDE (scroll-driven explode) -->

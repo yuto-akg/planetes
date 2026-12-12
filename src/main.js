@@ -3,6 +3,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { PARTS } from './parts.js';
+import { initFilm } from './film.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,6 +44,9 @@ document.querySelectorAll('[data-reveal-words]').forEach((el) => {
   if (reduced) words.forEach((w) => w.classList.add('on'));
 });
 
+// ---------- film（動きを減らす設定では静止画のまま） ----------
+if (!reduced) initFilm(document.getElementById('look'));
+
 // ---------- 3D ----------
 const canvas = document.getElementById('gl');
 const stage = document.querySelector('.stage');
@@ -57,18 +61,34 @@ if (!hasGL) {
     const heroView = () => s3.setView({ az: 0.62, el: 0.5, dist: 0.36, target: [0, 0.02, 0], shiftY: mobile() ? -0.08 : -0.11 });
     heroView();
 
+    // 分解の見せ方。p = #inside の進み具合（0〜1）、戻り値 = 分解の度合い
+    const insideView = (p) => {
+      const e = gsap.utils.clamp(0, 1, (p - 0.08) / 0.72);
+      s3.setExplode(e);
+      s3.setView({
+        az: 0.62 - p * 1.1, el: 0.3 + e * 0.08, dist: 0.34 + e * 0.4,
+        target: [0, 0.022 + e * 0.075, 0],
+        shiftX: mobile() ? 0 : 0.17, shiftY: mobile() ? -0.2 : 0, idle: false,
+      });
+      return e;
+    };
+
     // canvas only matters while hero / inside / teardown are on screen
     const zones = ['#hero', '#inside', '#teardown'];
-    const visible = new Set(['#hero']);
+    const visible = new Set();
     const sync = () => {
       const on = visible.size > 0;
       s3.setActive(on);
       gsap.to(canvas, { opacity: on ? 1 : 0, duration: 0.5, overwrite: true });
     };
-    zones.forEach((z) => ScrollTrigger.create({
-      trigger: z, start: 'top bottom', end: 'bottom top',
-      onToggle: (st) => { st.isActive ? visible.add(z) : visible.delete(z); sync(); },
+    const zoneTriggers = zones.map((z) => ScrollTrigger.create({
+      // #inside は、直前の映像が画面から抜けるころに 3D を出す（本体が二重に見えないように）
+      trigger: z, start: z === '#inside' ? 'top 20%' : 'top bottom', end: 'bottom top',
+      onToggle: (st) => { if (z === '#inside' && st.direction > 0 && st.isActive) { s3.setMode('inside'); insideView(0); } st.isActive ? visible.add(z) : visible.delete(z); sync(); },
     }));
+    // 途中の位置で開いた・再読み込みしたときも、今いる場所に合わせて出し分ける
+    ScrollTrigger.refresh();
+    zoneTriggers.forEach((st, i) => { if (st.isActive) visible.add(zones[i]); }); sync();
 
     ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom top', onEnterBack: () => { s3.setMode('hero'); s3.setExplode(0); heroView(); } });
 
@@ -78,14 +98,7 @@ if (!hasGL) {
       trigger: '#inside', start: 'top top', end: 'bottom bottom', scrub: true,
       onEnter: () => s3.setMode('inside'), onEnterBack: () => s3.setMode('inside'),
       onUpdate: (st) => {
-        const p = st.progress;
-        const e = gsap.utils.clamp(0, 1, (p - 0.08) / 0.72);
-        s3.setExplode(e);
-        s3.setView({
-          az: 0.62 - p * 1.1, el: 0.3 + e * 0.08, dist: 0.34 + e * 0.4,
-          target: [0, 0.022 + e * 0.075, 0],
-          shiftX: mobile() ? 0 : 0.17, shiftY: mobile() ? -0.2 : 0, idle: false,
-        });
+        const e = insideView(st.progress);
         steps.forEach((li, i) => li.classList.toggle('on', e >= i * 0.24 + 0.02));
       },
     });

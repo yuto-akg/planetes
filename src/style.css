@@ -98,6 +98,23 @@ main section a, main section button, main section .journal-track, main section .
 [data-reveal-words] .w { color: var(--mute); transition: color .35s; }
 [data-reveal-words] .w.on { color: var(--fg); }
 
+/* ---------- film（スクロールで進む映像） ---------- */
+.film { height: 380svh; position: relative; }
+.film-pin {
+  position: sticky; top: 0; height: 100svh; padding: 84px var(--gut) 28px;
+  display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); justify-items: center; text-align: center;
+}
+.film-pin h2 { font: 600 clamp(36px, 5vw, 68px)/1 var(--latin); letter-spacing: -.03em; }
+.film-view { position: relative; width: 100%; height: 100%; }
+.film-view img, .film-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.film-view canvas { opacity: 0; }
+.film.is-ready .film-view canvas { opacity: 1; }
+.film.is-ready .film-view img { visibility: hidden; }
+.film-lines { list-style: none; padding: 0; display: grid; }
+.film-lines li { grid-area: 1 / 1; font-size: clamp(19px, 2vw, 26px); font-weight: 700; line-height: 1.5; opacity: 0; transition: opacity .45s ease; }
+.film-lines li.on { opacity: 1; }
+.film-note { margin-top: 8px; color: var(--sub); font-size: 13px; }
+
 /* ---------- inside (pinned) ---------- */
 .inside { height: 420svh; position: relative; }
 .inside-pin { position: sticky; top: 0; height: 100svh; display: flex; align-items: center; padding: 60px var(--gut) 0; max-width: calc(var(--max) + 2 * var(--gut)); margin: 0 auto; }
@@ -237,6 +254,9 @@ main section a, main section button, main section .journal-track, main section .
 .foot-small { margin-top: 8px; font-size: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
+  .film { height: auto; } .film-pin { position: static; height: auto; row-gap: 20px; }
+  .film-view { height: auto; width: min(560px, 100%); aspect-ratio: 1; }
+  .film-lines { gap: 4px; } .film-lines li { grid-area: auto; opacity: 1; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .hero-word span { opacity: 1; transform: none; }
 }
