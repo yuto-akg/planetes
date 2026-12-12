@@ -58,7 +58,7 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     psep = b.node('ShaderNodeSeparateXYZ'); b.link(geo.outputs['Position'], psep.inputs[0])
     X, Y, Nz, Zw = sep.outputs[0], sep.outputs[1], nsep.outputs[2], psep.outputs[2]
     up = b.smooth(0.75, 0.95, Nz)
-    base = lin(color_hex)
+    base = lin(color_hex); tint = (0.95, 1.0, 1.02)   # 実物の黒はわずかに青緑寄り（写真の側面は RGB 26,30,31）
     if plate:
         # 文字盤の表：造形台（PEI シート）の型押し。実物写真 IMG_2384 に合わせ、幅 0.3 mm・長さ 0.5〜1.5 mm の
         # 細長いうねり。地は黒く、うねりの肩だけがつやっと光る
@@ -83,12 +83,21 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     if ring:
         r = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', X, X), b.math('MULTIPLY', Y, Y)))
         hm = b.math('MULTIPLY', hm, b.smooth(0.0316, 0.0322, r))
+        # 斜めの筋は 1 mm くぼんだ面だけ。2 mm の枠（一番高い面）には出さない（実物写真どおり）
+        hm = b.math('MULTIPLY', hm, b.math('LESS_THAN', Zw, 0.0427))
     bump = b.node('ShaderNodeBump', in_Strength=arg('--hs', 1.0), in_Distance=0.00012)
-    b.link(b.math('MULTIPLY', wave, hm), bump.inputs['Height']); b.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
+    b.link(b.math('MULTIPLY', wave, hm), bump.inputs['Height'])
+    # 側面：横に長い、ごく細い積層の筋（0.2 mm 前後、強さは場所ごとにばらつく）
+    side = b.math('SUBTRACT', 1.0, b.smooth(0.1, 0.4, b.math('ABSOLUTE', Nz)))
+    mp = b.node('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (45.0, 45.0, 3600.0); b.link(tc.outputs['Object'], mp.inputs['Vector'])
+    ln = b.node('ShaderNodeTexNoise', in_Scale=1.0, in_Detail=2.0); b.link(mp.outputs['Vector'], ln.inputs['Vector'])
+    b2 = b.node('ShaderNodeBump', in_Strength=1.0, in_Distance=arg('--ld', 0.00003))
+    b.link(b.math('MULTIPLY', ln.outputs['Fac'], side), b2.inputs['Height']); b.link(bump.outputs['Normal'], b2.inputs['Normal'])
+    b.link(b2.outputs['Normal'], bsdf.inputs['Normal'])
     # 色：上面は暗く
     col = b.math('MULTIPLY', base, b.mix(1.0, top_dark, up))
     col = b.math('MULTIPLY', col, b.math('ADD', 1.0, b.math('MULTIPLY', b.math('MULTIPLY', wave, hm), arg('--ha', 0.35))))
-    cc = b.node('ShaderNodeCombineColor'); [b.link(col, cc.inputs[i]) for i in range(3)]; b.link(cc.outputs[0], bsdf.inputs['Base Color'])
+    cc = b.node('ShaderNodeCombineColor'); [b.link(b.math('MULTIPLY', col, tint[i]), cc.inputs[i]) for i in range(3)]; b.link(cc.outputs[0], bsdf.inputs['Base Color'])
     rough_o = b.math('ADD', rough, b.math('MULTIPLY', up, top_rough))
     coat_o = b.math('MULTIPLY', coat, b.mix(side_coat, top_coat, up))
     if matte_below is not None:
@@ -107,7 +116,14 @@ base_m = pla('Base', 0x12, 0.6, 0.45, 0.08, 1.35, 0.6, 0.24, matte_below=0.008)
 dial_m = pla('Dial', 0x07, 0.75, 0.08, 1, 1, 1, 0, plate=True)
 for o, mt in ((bpy.data.objects['Shell'], shell_m), (bpy.data.objects['Base'], base_m), (bpy.data.objects['Rotor'], dial_m)):
     o.data.materials.clear(); o.data.materials.append(mt)
+    # 平らな面は縁まで平らに見せる（面取りだけ丸く光る）：頂点をまとめ、面積で重みづけした法線にする
+    bpy.context.view_layer.objects.active = o; o.select_set(True)
+    if o.data.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.000001); bm.to_mesh(o.data); bm.free()
     for p in o.data.polygons: p.use_smooth = True
+    o.data.set_sharp_from_angle(angle=math.radians(40))
+    wn = o.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.mode = 'FACE_AREA'; wn.weight = 100; wn.keep_sharp = True
+    o.select_set(False)
 
 # 針：文字盤の三角の穴（CAD y 22.05〜26.9、頂点が外周側）を下から埋める赤い樹脂
 me = bpy.data.meshes.new('Needle'); bm = bmesh.new()
@@ -150,7 +166,7 @@ def panel(w, h, power, pos, color=(1, 1, 1)):
     p.data.materials.append(m); p.visible_camera = False; p.visible_shadow = False
 def srgb3(h): return tuple(lin((h >> s) & 255) for s in (16, 8, 0))
 panel(5, 5, 0.9, (0, 7, 0.5))
-panel(1.2, 7, 5.5, (6, 1.5, 2.5), srgb3(0xfffaf4))
+panel(1.2, 7, 5.5, (6, 1.5, 2.5))
 panel(6, 3, 1.7, (0, 0.6, 7))
 panel(6, 3, 1.2, (-7, 0.4, 3))
 panel(1.0, 7, 3.2, (-6, 1.2, -2), srgb3(0xf4f4f4))
@@ -161,9 +177,9 @@ def sun(strength, pos, color=(1, 1, 1), angle=3.0):
     o = bpy.data.objects.new('Sun', l); sc.collection.objects.link(o)
     o.rotation_euler = (-to_b(pos)).to_track_quat('-Z', 'Y').to_euler()
     return o
-sun(0.55, (0.08, 0.5, 0.12), srgb3(0xfff1df), 4.0)
+sun(0.55, (0.08, 0.5, 0.12), srgb3(0xfffcf8), 4.0)
 rim = sun(0.7, (-0.3, 0.18, -0.35), srgb3(0xf0f0f0))
-sun(0.2, (0.35, 0.05, -0.3), srgb3(0xc6a06e))
+sun(0.2, (0.35, 0.05, -0.3), srgb3(0xe8e8ea))
 # 真上の小さめのソフトボックス：本体の下に、製品写真のような柔らかい接地の影を作る
 tl = bpy.data.lights.new('Top', 'AREA'); tl.energy = arg('--top', 10.0); tl.size = 0.35; tl.shape = 'DISK'
 to = bpy.data.objects.new('Top', tl); sc.collection.objects.link(to); to.location = (0.05, 0.03, 0.55)
