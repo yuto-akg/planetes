@@ -4,7 +4,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: '/planetes/',
   build: {
-    target: 'es2020',
+    target: 'es2022',
+    rollupOptions: { input: { main: 'index.html', lab: 'lab.html' } },
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 900,
   },

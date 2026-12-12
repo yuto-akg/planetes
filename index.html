@@ -14,96 +14,71 @@
 <body>
 <a class="skip" href="#idea">本文へ移動</a>
 
-<header class="bar" id="bar">
+<header class="bar is-shown" id="bar">
   <a class="bar-logo" href="#top" aria-label="PLANETES トップへ">PLANETES</a>
   <nav class="bar-nav" aria-label="ページ内">
-    <a href="#look">Mark 1</a>
-    <a href="#app">App</a>
-    <a href="#series">Series</a>
-    <a href="#journal">Journal</a>
-    <a href="#research">Research</a>
+    <div class="bar-mark" id="bar-mark">
+      <button type="button" aria-expanded="false" aria-controls="flyout" lang="en">Mark</button>
+      <div class="flyout" id="flyout">
+        <p class="flyout-head" lang="en">Explore All Marks</p>
+        <ul>
+          <li class="is-soon"><div><span class="thumb soon"></span><b lang="en">Mark 2</b><small lang="en">Coming Soon</small></div></li>
+          <li><a href="#closer"><span class="thumb" style="background-image:url(./img/mark1-thumb.webp)"></span><b lang="en">Mark 1</b><small data-en="Fits in your palm">手のひらに収まる、今のモデル</small></a></li>
+          <li><a href="#series"><span class="thumb" style="background-image:url(./img/mark0-gear.webp)"></span><b lang="en">Mark 0</b><small data-en="The first prototype">原理を確かめた、最初の試作</small></a></li>
+        </ul>
+        <div class="flyout-more" lang="en"><a href="#app">App</a><a href="#journal">Journal</a><a href="#research">Research</a></div>
+      </div>
+    </div>
+    <a href="#app" lang="en">App</a>
+    <a href="#journal" lang="en">Journal</a>
+    <a href="#research" lang="en">Research</a>
   </nav>
-  <a class="bar-cta" href="#app">アプリ</a>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="ja" aria-pressed="true" lang="ja">日本語</button>/<button type="button" data-lang="en" aria-pressed="false" lang="en">English</button>
+  </div>
 </header>
 
-<div class="stage" aria-hidden="true">
-  <canvas id="gl"></canvas>
-  <img class="stage-fallback" src="./img/cad-01_complete_iso.webp" alt="" hidden>
-</div>
-
 <main id="top">
-  <!-- HERO -->
-  <section class="hero" id="hero">
-    <h1 class="hero-word" aria-label="PLANETES">
-      <span>P</span><span>L</span><span>A</span><span>N</span><span>E</span><span>T</span><span>E</span><span>S</span>
-    </h1>
-    <div class="hero-copy">
-      <p class="hero-sub" lang="en">The Pathless Compass</p>
-      <p class="hero-lead">道は、あなたが決める。</p>
+  <!-- トップ -->
+  <section class="top" id="hero">
+    <div class="top-pin">
+      <h1 class="top-word" lang="en">PLANETES<span>Mark 1</span></h1>
+      <canvas class="view" id="gl-hero" aria-hidden="true"></canvas>
     </div>
-    <p class="hero-scroll" aria-hidden="true">Scroll</p>
   </section>
+
+  <!-- ハイライト -->
+  <section class="hls" id="highlights" aria-labelledby="hl-title">
+    <h2 id="hl-title" lang="en">Get the highlights.</h2>
+    <div class="hl-track" tabindex="0" aria-label="ハイライト（横にスクロールできます）">
+      <article class="hl"><p data-en="Black or white.<br>One red needle.">黒と、白。<br>赤い針は、ひとつ。</p><canvas class="view" id="gl-hl-body"></canvas></article>
+      <article class="hl is-black"><p data-en="Pick a place.<br>The app finds the way to face.">行き先を選ぶ。<br>方角は、アプリが見つける。</p><canvas class="view" id="gl-hl-app"></canvas><small data-en="Placeholder screen">画面は仮の絵です</small></article>
+      <article class="hl"><p data-en="Turn around.<br>It still points there.">向きを変えても、<br>同じ方角を指す。</p><canvas class="view" id="gl-hl-link"></canvas><small data-en="Simulated">イメージです</small></article>
+      <article class="hl"><p data-en="All of this,<br>in one small box.">これ全部、<br>小さな箱の中。</p><canvas class="view" id="gl-hl-inside"></canvas></article>
+    </div>
+    <div class="hl-ctl">
+      <div class="hl-dots" role="group" aria-label="ハイライトを選ぶ"></div>
+      <button class="hl-play" type="button" aria-label="一時停止"></button>
+    </div>
+  </section>
+
+  <!-- よく見る -->
+  <section class="closer" id="closer" aria-labelledby="closer-title">
+    <h2 id="closer-title" lang="en">Take a closer look.</h2>
+    <div class="closer-box">
+      <canvas id="gl-closer" tabindex="0" role="img" aria-label="Mark 1 の 3D モデル。ドラッグか左右の矢印キーで回せます"></canvas>
+      <ul class="closer-ui" id="closer-ui"></ul>
+      <p class="closer-hint" data-en="Drag to rotate 360°">ドラッグで 360° 回せます</p>
+    </div>
+  </section>
+
+  <!-- ここから下は前の版のまま -->
+  <aside class="tbd"><b>ここから下は、まだ決めていません。</b>前の版をそのまま残しています（内容・順番ともに仮）。<a href="./lab.html">見せ方の実験室を開く</a></aside>
 
   <!-- IDEA -->
   <section class="idea" id="idea">
     <h2 class="idea-en" lang="en" data-reveal-words>No routes.<br>Just a direction.</h2>
     <p class="idea-ja" data-reveal-words>地図アプリは、曲がる角まで教えてくれる。PLANETES が示すのは、目的地がどちらにあるかだけ。どの道を選ぶか、どこで寄り道するかは、歩く人が決めます。</p>
-  </section>
-
-  <!-- LOOK (Blender の映像をスクロールで進める) -->
-  <section class="film" id="look" aria-labelledby="look-title">
-    <div class="film-pin">
-      <h2 id="look-title" lang="en">Meet Mark 1.</h2>
-      <div class="film-view" role="img" aria-label="Mark 1 を横、斜め、真上から順に見た CG 映像">
-        <img src="./film/look/048.webp" alt="" width="720" height="720" loading="lazy">
-        <canvas width="720" height="720"></canvas>
-      </div>
-      <ol class="film-lines">
-        <li class="on">電池もモーターも、この箱の中に。</li>
-        <li>文字盤の細かな凹凸が、光を拾う。</li>
-        <li>赤い三角が、目的地の方角。</li>
-      </ol>
-      <p class="film-note">設計データから作った CG です。</p>
-    </div>
-  </section>
-
-  <!-- INSIDE (scroll-driven explode) -->
-  <section class="inside" id="inside">
-    <div class="inside-pin">
-      <div class="inside-text">
-        <h2 lang="en">Inside Mark 1.</h2>
-        <p>手のひらに乗る 75.5 mm の八角形に、針を回すしくみをすべて収めました。スクロールすると、実際の設計データどおりに分解します。</p>
-        <ol class="inside-steps">
-          <li data-step="0"><b>外装</b>上面の円窓から文字盤だけをのぞかせる。</li>
-          <li data-step="1"><b>文字盤</b>直径 60 mm。小歯車と回転軸を一体で造形。</li>
-          <li data-step="2"><b>扇形歯車</b>サーボの回転を 3.3 倍にして文字盤へ。</li>
-          <li data-step="3"><b>頭脳と電源</b>ATOM Lite、サーボ、乾電池ボックス。</li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  <!-- TEARDOWN (interactive) -->
-  <section class="teardown" id="teardown" aria-labelledby="teardown-title">
-    <div class="teardown-head">
-      <h2 id="teardown-title" lang="en">Take it apart.</h2>
-      <p>部品を選ぶと、その部品だけを取り出して見られます。ドラッグで回転できます。</p>
-    </div>
-    <div class="teardown-pills" role="group" aria-label="部品を選ぶ">
-      <button type="button" data-part="Shell">外装</button>
-      <button type="button" data-part="Rotor">文字盤</button>
-      <button type="button" data-part="Sector">歯車</button>
-      <button type="button" data-part="Servo">サーボ</button>
-      <button type="button" data-part="AtomLite">ATOM Lite</button>
-      <button type="button" data-part="Battery">電源</button>
-      <button type="button" data-part="all">すべて分解</button>
-    </div>
-    <article class="teardown-card" id="part-card" aria-live="polite">
-      <h3 id="part-name">部品を選んでください</h3>
-      <p id="part-body">左のボタンから、見たい部品を選びます。</p>
-      <dl id="part-spec"></dl>
-    </article>
-    <p class="teardown-note">サーボ・ATOM Lite・電池は、実測寸法をもとにコードで再現したモデルです。</p>
   </section>
 
   <!-- RATIO -->
