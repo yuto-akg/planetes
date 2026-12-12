@@ -115,7 +115,7 @@ BODY = int(arg('--body', '12'), 16)   # 外装の色（灰色の明るさ 16進�
 TD = 0.6 if BODY < 0x80 else 0.96
 shell_m = pla('Shell', BODY, 0.6, 0.45, 0.08 / 1, 1.35, TD, 0.24, ring=True, matte_below=0.008)
 base_m = pla('Base', BODY, 0.6, 0.45, 0.08, 1.35, TD, 0.24, matte_below=0.008)
-dial_m = pla('Dial', 0x07, 0.75, 0.08, 1, 1, 1, 0, plate=True)
+dial_m = pla('Dial', int(arg('--dial', '07'), 16), 0.75, 0.08, 1, 1, 1, 0, plate=True)
 for o, mt in ((bpy.data.objects['Shell'], shell_m), (bpy.data.objects['Base'], base_m), (bpy.data.objects['Rotor'], dial_m)):
     o.data.materials.clear(); o.data.materials.append(mt)
     # 平らな面は縁まで平らに見せる（面取りだけ丸く光る）：頂点をまとめ、面積で重みづけした法線にする
