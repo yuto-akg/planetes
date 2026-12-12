@@ -60,15 +60,21 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     up = b.smooth(0.75, 0.95, Nz)
     base = lin(color_hex)
     if plate:
-        # 文字盤の表：細かい型押しの凹凸（つや消し）
-        noise = b.node('ShaderNodeTexNoise', in_Scale=2600.0, in_Detail=2.0)
-        b.link(tc.outputs['Object'], noise.inputs['Vector'])
-        bump = b.node('ShaderNodeBump', in_Strength=0.35, in_Distance=0.00008)
-        b.link(noise.outputs['Fac'], bump.inputs['Height']); b.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
+        # 文字盤の表：造形台（PEI シート）の型押し。実物写真 IMG_2384 に合わせ、幅 0.3 mm・長さ 0.5〜1.5 mm の
+        # 細長いうねり。地は黒く、うねりの肩だけがつやっと光る
+        mp = b.node('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0, 0.62, 1.0)   # 片方向に少し長い
+        b.link(tc.outputs['Object'], mp.inputs['Vector'])
+        n1 = b.node('ShaderNodeTexNoise', in_Scale=arg('--gs', 2200.0), in_Detail=1.0, in_Roughness=0.4, in_Distortion=0.6)
+        b.link(mp.outputs['Vector'], n1.inputs['Vector'])
+        h = b.smooth(0.2, 0.8, n1.outputs['Fac'])   # 平らな部分を作らず、丸い山にする
+        bump = b.node('ShaderNodeBump', in_Strength=1.0, in_Distance=arg('--gd', 0.00035))
+        b.link(b.math('MULTIPLY', h, up), bump.inputs['Height']); b.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
         bsdf.inputs['Base Color'].default_value = (base, base, base, 1)
-        bsdf.inputs['Roughness'].default_value = rough
-        bsdf.inputs['Coat Weight'].default_value = coat
-        bsdf.inputs['Coat Roughness'].default_value = 0.6
+        # 上面だけつやを出す（側面は元のつや消し）。谷はつや消しのまま
+        gr = arg('--gr', 0.3)
+        b.link(b.mix(rough, b.mix(0.85, gr, b.smooth(0.45, 0.75, h)), up), bsdf.inputs['Roughness'])
+        bsdf.inputs['Coat Weight'].default_value = 0.0
+        bsdf.inputs['Specular IOR Level'].default_value = arg('--gsp', 0.2)
         return m
     # 上面：45° の筋（0.42 mm）。丸い縁（r < 31.9 mm）は筋なし
     d = b.math('DIVIDE', b.math('ADD', X, Y), 0.42e-3 * math.sqrt(2))
@@ -77,10 +83,11 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     if ring:
         r = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', X, X), b.math('MULTIPLY', Y, Y)))
         hm = b.math('MULTIPLY', hm, b.smooth(0.0316, 0.0322, r))
-    bump = b.node('ShaderNodeBump', in_Strength=0.5, in_Distance=0.00012)
+    bump = b.node('ShaderNodeBump', in_Strength=arg('--hs', 1.0), in_Distance=0.00012)
     b.link(b.math('MULTIPLY', wave, hm), bump.inputs['Height']); b.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
     # 色：上面は暗く
     col = b.math('MULTIPLY', base, b.mix(1.0, top_dark, up))
+    col = b.math('MULTIPLY', col, b.math('ADD', 1.0, b.math('MULTIPLY', b.math('MULTIPLY', wave, hm), arg('--ha', 0.35))))
     cc = b.node('ShaderNodeCombineColor'); [b.link(col, cc.inputs[i]) for i in range(3)]; b.link(cc.outputs[0], bsdf.inputs['Base Color'])
     rough_o = b.math('ADD', rough, b.math('MULTIPLY', up, top_rough))
     coat_o = b.math('MULTIPLY', coat, b.mix(side_coat, top_coat, up))
@@ -153,16 +160,27 @@ def sun(strength, pos, color=(1, 1, 1), angle=3.0):
     l = bpy.data.lights.new('Sun', 'SUN'); l.energy = strength; l.color = color; l.angle = math.radians(angle)
     o = bpy.data.objects.new('Sun', l); sc.collection.objects.link(o)
     o.rotation_euler = (-to_b(pos)).to_track_quat('-Z', 'Y').to_euler()
+    return o
 sun(0.55, (0.08, 0.5, 0.12), srgb3(0xfff1df), 4.0)
-sun(0.7, (-0.3, 0.18, -0.35), srgb3(0xf0f0f0))
+rim = sun(0.7, (-0.3, 0.18, -0.35), srgb3(0xf0f0f0))
 sun(0.2, (0.35, 0.05, -0.3), srgb3(0xc6a06e))
 # 真上の小さめのソフトボックス：本体の下に、製品写真のような柔らかい接地の影を作る
-tl = bpy.data.lights.new('Top', 'AREA'); tl.energy = arg('--top', 6.0); tl.size = 0.35; tl.shape = 'DISK'
+tl = bpy.data.lights.new('Top', 'AREA'); tl.energy = arg('--top', 10.0); tl.size = 0.35; tl.shape = 'DISK'
 to = bpy.data.objects.new('Top', tl); sc.collection.objects.link(to); to.location = (0.05, 0.03, 0.55)
 to.rotation_euler = (Vector((0, 0, 0)) - to.location).to_track_quat('-Z', 'Y').to_euler()
 # この光は床だけを照らす（本体の側面を白っぽくしない）
 fc = bpy.data.collections.new('FloorOnly'); fc.objects.link(floor)
 to.light_linking.receiver_collection = fc
+
+# 文字盤の凹凸を光らせる小さめの光。実物の写真と同じく斜め上から。文字盤だけを照らす
+gl = bpy.data.lights.new('Glint', 'AREA'); gl.energy = arg('--glint', 2.0); gl.size = 0.12; gl.shape = 'DISK'
+go = bpy.data.objects.new('Glint', gl); sc.collection.objects.link(go); go.location = (-0.22, 0.16, 0.5)
+go.rotation_euler = (Vector((0, 0, 0.038)) - go.location).to_track_quat('-Z', 'Y').to_euler()
+dc = bpy.data.collections.new('DialOnly'); dc.objects.link(bpy.data.objects['Rotor'])
+go.light_linking.receiver_collection = dc
+# 後ろからの光は文字盤に当てない（低い角度で文字盤が白っぽくなるのを防ぐ）
+rc = bpy.data.collections.new('NoDial'); [rc.objects.link(bpy.data.objects[n]) for n in ('Shell', 'Base', 'Needle')]
+rim.light_linking.receiver_collection = rc
 
 w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True
 bg = w.node_tree.nodes['Background']; amb = lin(0x2a) * ENV_I + 0.036
@@ -233,8 +251,12 @@ print('CATCHER', floor.is_shadow_catcher, floor.name, floor.location[:], floor.d
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 VT = arg('--vt', 'Khronos PBR Neutral')
 sc.view_settings.view_transform = VT
-sc.view_settings.exposure = arg('--exposure', 0.0)
+sc.view_settings.exposure = arg('--exposure', 1.1)
 
+if '--crop' in argv:   # 文字盤のあたりだけ描く（試し描き用）：x0,x1,y0,y1（0〜1、下が0）
+    sc.render.use_border = True; sc.render.use_crop_to_border = True
+    sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = map(float, arg('--crop', '').split(','))
+OUT = arg('--out', OUT)
 rng = [TEST] if TEST >= 0 else range(START, END + 1)
 for i in rng:
     pose(i); bpy.context.view_layer.update()
