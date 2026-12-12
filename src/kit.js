@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { makePLA, studioEnvironment } from './materials.js';
+import { createAppScreen } from './appscreen.js';
 import { buildServo, buildAtom, buildBattery, screw } from './details.js';
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -16,6 +17,9 @@ const SECTOR_X = 0.0196, RATIO = 18 / 60, MID = 0.0215;
 // 分解：部品を本体の軸に沿って一列に並べる（m）。向きは本体ごと傾けて変える
 export const LINE = { Shell: 0.205, Dial: 0.160, SectorP: 0.132, AtomLite: 0.104, Lid: 0.080, Servo: 0.052, Battery: 0.026, Base: 0 };
 const LINE_MID = 0.098;
+// 横に並べるとき用：文字盤をいちばん手前に出し、サーボが中板に隠れない間隔にする
+export const WIDE = { Dial: 0.272, Shell: 0.213, SectorP: 0.143, AtomLite: 0.126, Lid: 0.106, Servo: 0.052, Battery: 0.024, Base: 0 };
+const WIDE_MID = 0.133;
 
 const BODY = {
   black: { color: 0x1c1d1d, envMapIntensity: 1.5, roughness: 0.6, coat: 0.45, topCoat: 0.08, sideCoat: 1.35, topDark: 0.6, topRough: 0.24 },
@@ -97,7 +101,8 @@ export async function createKit() {
       },
       setHeading(h) { unit.heading = h; dialG.rotation.y = h; if (sector) sector.rotation.y = -Math.atan2(Math.sin(h), Math.cos(h)) * RATIO; },
       // a: 0 = 組み立て済み、1 = 完全に分解
-      setExplode(a) { for (const k in movers) movers[k].position.y = LINE[k] * a; model.position.y = -lerp(MID, LINE_MID + MID, a); },
+      // wide: 0 = 縦・斜め用の並び、1 = 横用の並び
+      setExplode(a, wide = 0) { for (const k in movers) movers[k].position.y = lerp(LINE[k], WIDE[k], wide) * a; model.position.y = -lerp(MID, lerp(LINE_MID, WIDE_MID, wide) + MID, a); },
       // f: 1 = はっきり、0 = 見えない
       setFade(name, f) {
         const g = movers[name]; f = f > 0.99 ? 1 : f < 0.01 ? 0 : f;
@@ -127,7 +132,34 @@ export async function createKit() {
     m.rotation.x = -Math.PI / 2; m.renderOrder = -1; return m;
   }
 
-  // 仮のスマホ（画面はアプリ風の絵。あとで実際の画面に差し替える）
+  // 角 1 点で立たせる。中心から最も遠い角を真下にすると、重心がその真上に来る
+  function makeBalanced(u) {
+    u.root.updateMatrixWorld(true);
+    const inv = u.root.matrixWorld.clone().invert(), p = new THREE.Vector3(), far = new THREE.Vector3();
+    for (const n of ['Shell', 'Base']) u.movers[n].traverse((o) => {
+      if (!o.isMesh) return; const a = o.geometry.attributes.position, m = inv.clone().multiply(o.matrixWorld);
+      for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i).applyMatrix4(m); if (p.y < 0 && p.lengthSq() > far.lengthSq()) far.copy(p); }
+    });
+    const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion().setFromUnitVectors(far.clone().normalize().negate(), up);
+    // 文字盤が手前を向くように、縦の軸まわりに回しておく
+    const face = up.clone().applyQuaternion(q), turn = new THREE.Quaternion().setFromAxisAngle(up, -Math.atan2(face.x, face.z) + 0.35);
+    const pose = new THREE.Group(), root = new THREE.Group(), tilt = new THREE.Group(); pose.quaternion.copy(turn.multiply(q)); pose.position.y = far.length(); pose.add(u.root); tilt.add(pose);
+    const sh = makeShadow(0.085), tip = makeShadow(0.02); sh.position.y = -0.0003; sh.material = sh.material.clone(); sh.material.opacity = 0.5; tip.position.y = -0.0002;
+    root.add(tilt, sh, tip);
+    return { root, unit: u, height: far.length() * 2,
+      // こまのようには回さない。倒れそうで倒れない、ごく小さな揺れだけ
+      sway(t) { tilt.rotation.z = 0.011 * Math.sin(t * 1.9) + 0.007 * Math.sin(t * 3.1 + 1); tilt.rotation.x = 0.008 * Math.sin(t * 1.4 + 2); u.setHeading(Math.PI - 0.3 + 0.05 * Math.sin(t * 1.9)); } };
+  }
+
+  // アプリの画面の絵は 1 回だけ作り、全部のスマホで使い回す
+  let app = null;
+  function loadApp() {
+    const a = createAppScreen(3), tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const part = (o) => ({ ...o, geo: new THREE.PlaneGeometry(o.w, o.h), mat: new THREE.MeshBasicMaterial({ map: tex(o.canvas), transparent: true, depthWrite: false, toneMapped: false }) });
+    return { ...a, base: tex(a.base), ring: part(a.ring), labels: a.labels.map(part), needle: part(a.needle), disc: part(a.disc), front: part(a.front) };
+  }
+
+  // スマホ（画面はアプリのメイン画面を再現）
   function makePhone() {
     const W = 0.0715, H = 0.1496, D = 0.0085;
     const rr = (w, h, r) => {
@@ -139,27 +171,27 @@ export async function createKit() {
     const geo = new THREE.ExtrudeGeometry(rr(W - 0.002, H - 0.002, 0.0105), { depth: D - 0.002, bevelSize: 0.001, bevelThickness: 0.001, bevelSegments: 4, curveSegments: 24 });
     geo.translate(0, 0, -(D - 0.002) / 2);
     const shell = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: 0x2b2b2e, metalness: 0.7, roughness: 0.35 })); shell.castShadow = true; g.add(shell);
-    const cv = document.createElement('canvas'); cv.width = 440; cv.height = 936; const c = cv.getContext('2d');
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+    app ??= loadApp();
     const sg = new THREE.ShapeGeometry(rr(W - 0.0045, H - 0.0045, 0.009), 24);
     const p = sg.attributes.position, uv = sg.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (W - 0.0045) + 0.5, p.getY(i) / (H - 0.0045) + 0.5);
-    const scr = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.z = D / 2 + 0.00012; g.add(scr);
-    const font = (w, px) => `${w} ${px}px "Instrument Sans Variable", sans-serif`;
-    let skip = 0;
-    const draw = (heading, label = '') => {
-      if (skip++ % 3) return;   // 画面の絵は 3 回に 1 回だけ描き直す
-      c.fillStyle = '#010101'; c.fillRect(0, 0, 440, 936);
-      c.fillStyle = '#1b1b1f'; c.beginPath(); c.roundRect(160, 22, 120, 32, 16); c.fill();
-      c.textAlign = 'center'; c.fillStyle = '#c6a06e'; c.font = font(600, 40); c.letterSpacing = '11px'; c.fillText('PLANETES', 226, 210); c.letterSpacing = '0px';
-      c.save(); c.translate(220, 490);
-      for (let i = 0; i < 72; i++) { c.save(); c.rotate(i * Math.PI / 36); c.fillStyle = i % 18 ? (i % 6 ? '#3a3a40' : '#77777f') : '#f5f5f7'; c.fillRect(-1.5, -158, 3, i % 6 ? 12 : 22); c.restore(); }
-      c.rotate(heading); c.fillStyle = '#ff514c'; c.beginPath(); c.moveTo(0, -128); c.lineTo(22, -84); c.lineTo(-22, -84); c.closePath(); c.fill(); c.restore();
-      c.fillStyle = '#f5f5f7'; c.font = font(600, 46); c.fillText(`${(Math.round(heading * 180 / Math.PI) % 360 + 360) % 360}°`, 222, 506);
-      c.fillStyle = '#a1a1a6'; c.font = font(500, 24); c.fillText(label, 220, 780);
-      tex.needsUpdate = true;
+    const scr = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: app.base, toneMapped: false })); scr.position.z = D / 2 + 0.00012; g.add(scr);
+    // ガラスの薄い映り込み
+    const glass = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: 0.5 }));
+    glass.position.z = D / 2 + 0.0003; g.add(glass);
+    glass.renderOrder = 9;
+    // 画面の動く部分。1 pt を実物の大きさに合わせる
+    const pt = (W - 0.0045) / app.W, dial = new THREE.Group(); dial.scale.setScalar(pt); dial.position.set(0, (app.H / 2 - app.cy) * pt, D / 2 + 0.00014); g.add(dial);
+    const plate = (o, n) => { const m = new THREE.Mesh(o.geo, o.mat); m.renderOrder = n; m.position.z = n * 0.06; dial.add(m); return m; };
+    const ring = plate(app.ring, 1), labels = app.labels.map((l) => Object.assign(plate(l, 2), { l })), tri = plate(app.needle, 3), disc = plate(app.disc, 4); plate(app.front, 5);
+    // needle: 画面の上から時計回りに見た目的地の向き（rad）。level: 中央の丸のずれ（pt）
+    const draw = (needle, level = [0, 0]) => {
+      const rot = needle - app.bearing; ring.rotation.z = -rot;
+      for (const m of labels) { m.position.x = Math.sin(m.l.at + rot) * m.l.r; m.position.y = Math.cos(m.l.at + rot) * m.l.r; }
+      tri.position.x = Math.sin(needle) * app.needleR; tri.position.y = Math.cos(needle) * app.needleR; tri.rotation.z = -needle;
+      disc.position.x = level[0]; disc.position.y = -level[1];
     };
-    draw(0); return { root: g, draw };
+    draw(0); return { root: g, draw, glass };
   }
 
   // ---- 場面 ----
@@ -200,7 +232,7 @@ export async function createKit() {
   };
   requestAnimationFrame(loop);
 
-  return { THREE, scene, renderer, makeUnit, makePhone, makeShadow, addView, views, render };
+  return { THREE, scene, renderer, makeUnit, makePhone, makeShadow, makeBalanced, addView, views, render };
 }
 
 // 指やマウスで回す（慣性つき）。home() で正面へ戻る

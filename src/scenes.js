@@ -20,7 +20,7 @@ export async function initScenes({ reduced }) {
       const p = smooth(0, 0.8, hero.p), a = reduced ? 0.6 : t * 0.55;
       v.tilt.rotation.set(0.1, 0, lerp(-0.2, -0.12, p)); v.tilt.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.0015;
       v.u.root.rotation.y = a; v.u.setHeading(-a + Math.sin(t * 0.5) * 0.5);
-      v.look(0, lerp(0.5, 0.42, p), lerp(0.3, 0.37, p), { y: lerp(0.01, -0.07, p), minAspect: 1.05 });
+      v.look(0, lerp(0.5, 0.42, p), lerp(0.28, 0.265, p), { y: lerp(0.01, -0.1, p), minAspect: 1.05 });
     },
   });
 
@@ -48,8 +48,9 @@ export async function initScenes({ reduced }) {
     canvas: $('#gl-hl-app'),
     init(v) { v.ph = kit.makePhone(); v.group.add(v.ph.root); v.dur = 8; },
     update(v, t) {
-      v.ph.draw(reduced ? 0.6 : Math.sin(t * 0.7) * 1.1 + Math.sin(t * 1.7) * 0.18, '目的地まで 1.2 km');
-      v.ph.root.rotation.set(-0.06, 0.42 * Math.cos(t * 0.5), 0.05); v.look(0, 0.05, 0.36, { minAspect: 0.9 });
+      const w = reduced ? 0 : 1;
+      v.ph.draw(reduced ? 0.6 : Math.sin(t * 0.7) * 1.1 + Math.sin(t * 1.7) * 0.18, [Math.sin(t * 0.9) * 7 * w, (4 + Math.cos(t * 0.6) * 5) * w]);
+      v.ph.root.rotation.set(-0.06, 0.42 * Math.cos(t * 0.5), 0.05); v.look(0, 0.05, 0.36, { x: 0.06 * clamp(v.camera.aspect - 1), minAspect: 0.9 });
     },
   }));
   // 3. 連動：スマホと本体を一緒に回しても、針は同じ方向を指しつづける
@@ -57,13 +58,16 @@ export async function initScenes({ reduced }) {
     canvas: $('#gl-hl-link'),
     init(v) {
       v.u = kit.makeUnit(); v.ph = kit.makePhone(); v.flat = new kit.THREE.Group(); v.ph.root.rotation.x = -Math.PI / 2; v.flat.add(v.ph.root);
-      v.u.root.position.x = 0.052; v.flat.position.set(-0.056, -0.012, 0); v.group.add(v.u.root, v.flat);
-      v.sh = kit.makeShadow(); v.sh.position.set(0.052, -0.0217, 0); v.group.add(v.sh); v.dur = 8;
+      v.u.root.position.x = 0.06; v.flat.position.x = -0.062; v.group.add(v.u.root, v.flat);
+      v.sh = kit.makeShadow(); v.sh.position.set(0.06, -0.0217, 0); v.group.add(v.sh); v.dur = 9; v.h = 0;
+      v.flat.position.y = -0.0172; v.ps = kit.makeShadow(0.2); v.ps.scale.x = 0.56; v.pg = new kit.THREE.Group(); v.pg.add(v.ps); v.pg.position.set(-0.062, -0.0217, 0); v.group.add(v.pg);
     },
-    update(v, t) {
-      const a = reduced ? 0.35 : Math.sin(t * 0.8) * 0.75;
-      v.u.root.rotation.y = a; v.flat.rotation.y = a; v.u.setHeading(-a); v.ph.draw(a, '目的地の方角');
-      v.look(0, 0.82, 0.46, { y: 0.05, minAspect: 1.35 });
+    update(v, t, dt) {
+      // 向きを変える → 止まる、を繰り返す。実物の針は少し遅れて追いつく
+      const q = t % 9, a = reduced ? 0.5 : 0.05 + 0.6 * smooth(0.5, 2.2, q) - 1.15 * smooth(3.4, 5.6, q) + 0.55 * smooth(6.8, 8.6, q);
+      v.h = reduced ? -a : angDamp(v.h, -a, 9, dt);
+      v.u.root.rotation.y = v.flat.rotation.y = v.pg.rotation.y = a; v.u.setHeading(v.h); v.ph.draw(a);
+      v.look(-0.16 + 0.05 * Math.sin(t * 0.35), 0.66, 0.36, { target: [0.002, -0.006, 0], y: 0.045, minAspect: 1.55 });
     },
   }));
   // 4. 中身：最初からバラバラ。勢いよく集まり、最後はゆっくり（iPhone 17 Pro の分解の見せ方）
@@ -71,11 +75,40 @@ export async function initScenes({ reduced }) {
     canvas: $('#gl-hl-inside'),
     init(v) { v.u = kit.makeUnit({ full: true }); v.ax = new kit.THREE.Group(); v.ax.rotation.z = -Math.PI / 2; v.ax.add(v.u.root); v.group.add(v.ax); v.dur = 8; },
     update(v, t) {
-      const q = reduced ? 1.2 : t % 8, a = q < 5.2 ? lerp(1, 0.2, outExpo(q / 5.2)) : lerp(0.2, 1, smooth(5.2, 7.9, q));
-      v.u.setExplode(a); v.u.root.rotation.y = 0.5; v.u.setHeading(0.8);
-      v.look(0.75 - 0.12 * smooth(0, 5, q), 0.3, 0.41, { y: 0.03, minAspect: 1.5 });
+      const q = reduced ? 1.2 : t % 8, a = q < 5.2 ? lerp(1, 0.76, outExpo(q / 5.2)) : lerp(0.76, 1, smooth(5.2, 7.9, q));
+      v.u.setExplode(a, 1); v.u.root.rotation.y = -1.75; v.u.setHeading(0.8);
+      v.look(0.82 - 0.12 * smooth(0, 5, q), 0.3, lerp(0.3, 0.42, a), { x: 0.04, y: 0.01, minAspect: 1.8 });
     },
   }));
+
+  // ---- 画面のドアップから引くと、スマホと Mark 1 が一緒に回っている ----
+  const reveal = { p: 0 };
+  kit.addView({
+    canvas: $('#gl-reveal'),
+    init(v) {
+      v.ph = kit.makePhone(); v.flat = new kit.THREE.Group(); v.ph.root.rotation.x = -Math.PI / 2; v.flat.add(v.ph.root); v.u = kit.makeUnit();
+      v.ps = kit.makeShadow(0.2); v.ps.scale.x = 0.56; v.pg = new kit.THREE.Group(); v.pg.add(v.ps); v.sh = kit.makeShadow(); v.h = 0;
+      v.group.add(v.flat, v.u.root, v.pg, v.sh);
+    },
+    update(v, t, dt) {
+      const p = reduced ? 1 : reveal.p, k = smooth(0.2, 0.82, p), asp = v.camera.aspect, a = reduced ? 0.5 : Math.sin(t * 0.75) * 0.5 * (1 + 0.9 * (1 - k)) + Math.sin(t * 0.31) * 0.2;
+      v.ph.glass.material.opacity = 0.32 * smooth(0.5, 1, k);
+      v.h = angDamp(v.h, -a, reduced ? 60 : 9, dt);
+      const px = -0.064 * k, mx = lerp(0.18, 0.06, k), near = 0.061 / (0.4987 * asp), far = 0.47 * Math.max(1, 1.5 / asp), off = 0.0215 * (1 - k);
+      v.flat.position.set(px, -0.0172, 0); v.pg.position.set(px, -0.0217, 0); v.u.root.position.x = v.sh.position.x = mx; v.sh.position.y = -0.0217;
+      v.flat.rotation.y = v.pg.rotation.y = v.u.root.rotation.y = a; v.u.setHeading(v.h); v.ph.draw(a);
+      // はじめはカメラがスマホと一緒に回る（画面の中だけが動いて見える）。引くにつれて机の上から見る目になる
+      v.look(a * (1 - k) - 0.14 * k, lerp(1.56, 0.8, smooth(0.35, 1, k)), near * (far / near) ** k,
+        { target: [px * (1 - k) - off * Math.sin(a), lerp(-0.0125, -0.006, k), -off * Math.cos(a)], y: 0.055 * k, minAspect: 0.01 });
+    },
+  });
+
+  // ---- 最後：角で立つ ----
+  kit.addView({
+    canvas: $('#gl-end'),
+    init(v) { v.b = kit.makeBalanced(kit.makeUnit()); v.group.add(v.b.root); },
+    update(v, t) { v.b.sway(reduced ? 0 : t); v.look(0, 0.16, 0.27, { target: [0, 0.04, 0], minAspect: 0.9 }); },
+  });
 
   // ---- Take a closer look ----
   const spin = dragSpin($('#gl-closer'), { onStart: () => $('.closer').classList.add('is-touched') });
@@ -91,7 +124,7 @@ export async function initScenes({ reduced }) {
     servo: { az: 0.95, el: 0.5, dist: 0.17, target: [0.018, 0, 0], show: ['Servo', 'SectorP'], ghost: 0.07 },
     brain: { az: -0.6, el: 0.75, dist: 0.2, target: [-0.015, 0.008, 0], show: ['AtomLite', 'Lid'], ghost: 0.07 },
     power: { az: -0.7, el: 0.35, dist: 0.19, target: [0, -0.01, 0], show: ['Battery'], ghost: 0.07 },
-    app: { az: 0, el: 0.72, dist: 0.42, phone: 1 },
+    app: { az: 0, el: 0.72, dist: 0.47, phone: 1 },
   };
   const mobile = () => innerWidth < 900;
   kit.addView({
@@ -100,15 +133,15 @@ export async function initScenes({ reduced }) {
       v.u = kit.makeUnit({ full: true, own: true }); v.ax = new kit.THREE.Group(); v.ax.add(v.u.root); v.group.add(v.ax);
       v.sh = kit.makeShadow(); v.sh.position.y = -0.0217; v.group.add(v.sh);
       v.ph = kit.makePhone(); v.flat = new kit.THREE.Group(); v.ph.root.rotation.x = -Math.PI / 2; v.flat.add(v.ph.root); v.flat.position.y = -0.012; v.group.add(v.flat);
-      v.c = { az: 0, el: FRONT, dist: 0.27, tx: 0, ty: 0, tz: 0, x: mobile() ? 0 : 0.14, ex: 0, rot: 0, ph: 0, head: 0 };
+      v.c = { az: 0, el: FRONT, dist: 0.27, tx: 0, ty: 0, tz: 0, x: mobile() ? 0 : 0.14, w: 0, ex: 0, rot: 0, ph: 0, head: 0 };
       v.f = Object.fromEntries(ALL.map((k) => [k, 1]));
     },
     update(v, t, _, dt) {
-      const s = S[C.state], c = v.c, k = reduced ? 60 : 4.2, tg = s.target || [0, 0, 0];
+      const s = S[C.state], c = v.c, k = reduced ? 60 : 4.2, tg = s.target || [0, 0, 0], side = s.ex && C.axis === 'h';
       spin.tick(dt);
-      c.az = damp(c.az, s.az, k, dt); c.el = damp(c.el, s.el, k, dt); c.dist = damp(c.dist, s.dist, k, dt);
+      c.az = damp(c.az, side ? 0.7 : s.az, k, dt); c.el = damp(c.el, s.el, k, dt); c.dist = damp(c.dist, side ? 0.64 : s.dist, k, dt);
       c.tx = damp(c.tx, tg[0], k, dt); c.ty = damp(c.ty, tg[1], k, dt); c.tz = damp(c.tz, tg[2], k, dt);
-      c.x = damp(c.x, mobile() ? 0 : C.state === 'modular' ? 0.165 : 0.14, k, dt);
+      c.x = damp(c.x, mobile() ? 0 : C.state === 'modular' || C.state === 'app' ? 0.165 : 0.14, k, dt);
       c.ex = damp(c.ex, s.ex || 0, reduced ? 60 : 3, dt); c.rot = damp(c.rot, s.ex ? AX[C.axis] : 0, k, dt); c.ph = damp(c.ph, s.phone || 0, k, dt);
       // 色の入れ替え：速く 1 回転し、真ん中で色を変える
       let flip = 0;
@@ -118,7 +151,7 @@ export async function initScenes({ reduced }) {
         if (C.flip >= 1) { C.pend = null; C.flip = 0; flip = 0; }
       }
       const link = reduced ? 0.3 : Math.sin(t * 0.8) * 0.6, yaw = spin.yaw + flip + link * c.ph;
-      v.ax.rotation.z = c.rot; v.u.root.rotation.y = yaw; v.u.setExplode(c.ex);
+      v.ax.rotation.z = c.rot; c.w = damp(c.w, C.axis === 'h' ? 1 : 0, k, dt); v.u.root.rotation.y = yaw - 1.75 * c.w * clamp(c.ex); v.u.setExplode(c.ex, c.w);
       // 針：歯車と文字盤では探すように動き、連動では同じ方向を保つ
       const want = C.state === 'app' ? -link : C.state === 'gears' || C.state === 'servo' ? Math.sin(t * 0.9) * 2.4
         : C.state === 'dial' ? Math.sin(t * 0.6) * 1.1 + Math.sin(t * 1.3) * 0.4 : 0;
@@ -131,16 +164,16 @@ export async function initScenes({ reduced }) {
       }
       const el = clamp(c.el + spin.pitch, -1.35, 1.45);
       v.sh.material.opacity = (1 - clamp(c.ex * 4)) * smooth(-0.02, 0.15, el);
-      v.ax.position.x = v.sh.position.x = 0.052 * c.ph;
-      v.flat.visible = c.ph > 0.02; v.flat.position.x = lerp(-0.3, -0.056, c.ph); v.flat.rotation.y = yaw;
-      if (v.flat.visible) v.ph.draw(link, '目的地の方角');
+      v.ax.position.x = v.sh.position.x = 0.058 * c.ph;
+      v.flat.visible = c.ph > 0.02; v.flat.position.x = lerp(-0.3, -0.064, c.ph); v.flat.rotation.y = yaw;
+      if (v.flat.visible) v.ph.draw(link);
       const wide = C.state === 'modular' || C.state === 'app';
       v.look(c.az, el, c.dist, { target: [c.tx, c.ty, c.tz], x: c.x, y: 0.02, minAspect: mobile() ? (wide ? 1.25 : 1.05) : 1.2 });
     },
   });
 
   return {
-    kit, hero, hl,
+    kit, hero, hl, reveal,
     closer: {
       go(state) { C.state = state; C.part = null; spin.home(); },
       colors(body, dial) { C.pend = [body, dial]; C.flip = 0; spin.home(); },

@@ -71,11 +71,22 @@ export function initTop({ reduced }) {
 
   // ---- トップの文字：本体の後ろから広がる ----
   const word = $('.top-word'), ease = gsap.parseEase('power2.out'); let heroP = 0;
+  const pin = $('.top-pin'); let lit = false;
+  const flash = (p) => { const on = p > 0.5; if (on === lit) return; lit = on; pin.classList.toggle('is-lit', on); };
   const drawWord = (p) => {
-    heroP = p; if (S) S.hero.p = p; const e = ease(clamp01(p / 0.75));
-    word.style.setProperty('--s', 0.2 + 0.8 * e); word.style.setProperty('--o', clamp01(p / 0.12));
-    word.style.setProperty('--ty', `calc(-50% + ${24 * e}vh)`); word.style.setProperty('--m', clamp01((p - 0.65) / 0.15));
+    heroP = p; flash(p); if (S) S.hero.p = p; const e = ease(clamp01(p / 0.75));
+    word.style.setProperty('--s', 0.3 + 0.7 * e); word.style.setProperty('--o', clamp01(p / 0.12));
+    word.style.setProperty('--ty', `calc(-50% + ${25 * e}vh)`); word.style.setProperty('--m', clamp01((p - 0.65) / 0.15));
   };
+  // 文字が出そろったら一度だけ、アプリの起動画面と同じ光が後ろを回る
+  let revealP = reduced ? 1 : 0;
+  const drawReveal = (p) => {
+    revealP = p; if (S) S.reveal.p = p;
+    const el = $('#reveal'); el.style.setProperty('--k', clamp01((p - 0.3) / 0.22)); el.style.setProperty('--c', clamp01((p - 0.72) / 0.14));
+  };
+  drawReveal(revealP);
+  if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top 26px', end: () => `+=${innerHeight * 0.85}`, toggleClass: { targets: '#bar', className: 'on-black' } });
+  if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top top', end: 'bottom bottom', onUpdate: (st) => drawReveal(st.progress), onRefresh: (st) => drawReveal(st.progress) });
   if (!reduced) ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom bottom', onUpdate: (st) => drawWord(st.progress), onRefresh: (st) => drawWord(st.progress) });
 
   // ---- ハイライト：自動で次へ。点・再生ボタン・横スクロールで操作 ----
@@ -124,5 +135,5 @@ export function initTop({ reduced }) {
   }));
   select('colors');
 
-  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; drawWord(heroP); }).catch((e) => console.error('[PLANETES] 3D failed', e));
+  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; drawWord(heroP); drawReveal(revealP); }).catch((e) => console.error('[PLANETES] 3D failed', e));
 }

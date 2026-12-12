@@ -20,11 +20,12 @@
     <div class="bar-mark" id="bar-mark">
       <button type="button" aria-expanded="false" aria-controls="flyout" lang="en">Mark</button>
       <div class="flyout" id="flyout">
-        <p class="flyout-head" lang="en">Explore All Marks</p>
-        <ul>
-          <li class="is-soon"><div><span class="thumb soon"></span><b lang="en">Mark 2</b><small lang="en">Coming Soon</small></div></li>
-          <li><a href="#closer"><span class="thumb" style="background-image:url(./img/mark1-thumb.webp)"></span><b lang="en">Mark 1</b><small data-en="Fits in your palm">手のひらに収まる、今のモデル</small></a></li>
-          <li><a href="#series"><span class="thumb" style="background-image:url(./img/mark0-gear.webp)"></span><b lang="en">Mark 0</b><small data-en="The first prototype">原理を確かめた、最初の試作</small></a></li>
+        <p class="flyout-head" lang="en">Explore Mark</p>
+        <ul lang="en">
+          <li><a href="#series">Explore All Marks</a></li>
+          <li class="is-soon"><span>Mark 2 <small>Coming Soon</small></span></li>
+          <li><a href="#closer">Mark 1</a></li>
+          <li><a href="#series">Mark 0</a></li>
         </ul>
         <div class="flyout-more" lang="en"><a href="#app">App</a><a href="#journal">Journal</a><a href="#research">Research</a></div>
       </div>
@@ -42,7 +43,8 @@
   <!-- トップ -->
   <section class="top" id="hero">
     <div class="top-pin">
-      <h1 class="top-word" lang="en">PLANETES<span>Mark 1</span></h1>
+      <div class="top-light" aria-hidden="true"></div>
+      <h1 class="top-word" lang="en">PLANETES<i class="top-glow" aria-hidden="true">PLANETES</i><span>Mark 1</span></h1>
       <canvas class="view" id="gl-hero" aria-hidden="true"></canvas>
     </div>
   </section>
@@ -52,7 +54,7 @@
     <h2 id="hl-title" lang="en">Get the highlights.</h2>
     <div class="hl-track" tabindex="0" aria-label="ハイライト（横にスクロールできます）">
       <article class="hl"><p data-en="Black or white.<br>One red needle.">黒と、白。<br>赤い針は、ひとつ。</p><canvas class="view" id="gl-hl-body"></canvas></article>
-      <article class="hl is-black"><p data-en="Pick a place.<br>The app finds the way to face.">行き先を選ぶ。<br>方角は、アプリが見つける。</p><canvas class="view" id="gl-hl-app"></canvas><small data-en="Placeholder screen">画面は仮の絵です</small></article>
+      <article class="hl is-black"><p data-en="Pick a place.<br>The app finds the way to face.">行き先を選ぶ。<br>方角は、アプリが見つける。</p><canvas class="view" id="gl-hl-app"></canvas><small data-en="Recreated app screen, simulated motion">アプリの画面を再現。動きはイメージです</small></article>
       <article class="hl"><p data-en="Turn around.<br>It still points there.">向きを変えても、<br>同じ方角を指す。</p><canvas class="view" id="gl-hl-link"></canvas><small data-en="Simulated">イメージです</small></article>
       <article class="hl"><p data-en="All of this,<br>in one small box.">これ全部、<br>小さな箱の中。</p><canvas class="view" id="gl-hl-inside"></canvas></article>
     </div>
@@ -69,6 +71,15 @@
       <canvas id="gl-closer" tabindex="0" role="img" aria-label="Mark 1 の 3D モデル。ドラッグか左右の矢印キーで回せます"></canvas>
       <ul class="closer-ui" id="closer-ui"></ul>
       <p class="closer-hint" data-en="Drag to rotate 360°">ドラッグで 360° 回せます</p>
+    </div>
+  </section>
+
+  <!-- 画面のドアップから引いていく -->
+  <section class="reveal" id="reveal" aria-label="アプリと Mark 1 の連動">
+    <div class="reveal-pin">
+      <canvas class="view" id="gl-reveal" role="img" aria-label="アプリの画面が引いていくと、スマホと Mark 1 が並んで同じ方角を指している"></canvas>
+      <p class="reveal-cap" data-en="On your screen. <br>And in your hand.">画面の中でも、<br>手のひらの上でも。</p>
+      <small data-en="Simulated">イメージです</small>
     </div>
   </section>
 
@@ -197,6 +208,12 @@
       <p>道順ではなく方向を示すナビゲーションは、振動で目的地の方角を伝える研究などでも試されてきました。PLANETES は、それを手に持てる実物の針で表現します。今後は、歩いたときの体験がどう変わるかを確かめていきます。</p>
     </div>
     <p class="cite" lang="en">Robinson, S., Jones, M., Eslambolchilar, P., Murray-Smith, R., &amp; Lindborg, M. (2010). “I Did It My Way”: Moving Away from the Tyranny of Turn-by-Turn Pedestrian Navigation. <i>MobileHCI 2010</i>, 341–344.</p>
+  </section>
+
+  <!-- 最後 -->
+  <section class="ending" id="ending">
+    <h2 lang="en">Let’s PLANETES</h2>
+    <canvas class="view" id="gl-end" aria-hidden="true"></canvas>
   </section>
 </main>
 
