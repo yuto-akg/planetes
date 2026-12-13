@@ -21,6 +21,12 @@
 .flyout li > * { display: inline-block; padding: 6px 0; font: 600 27px/1.2 var(--latin); letter-spacing: -.015em; text-decoration: none; color: var(--fg); }
 .flyout li a:hover { color: #0066cc; }
 .flyout .is-soon > * { color: #86868b; } .flyout .is-soon small { font-size: 14px; font-weight: 500; letter-spacing: 0; margin-left: 8px; }
+.flyout-cols { display: flex; gap: clamp(48px, 9vw, 130px); }
+.flyout-ideas ul { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 44px; }
+.flyout-ideas button { word-spacing: .14em; appearance: none; border: 0; background: none; cursor: pointer; text-align: left; }
+.flyout-ideas button:hover, .flyout-ideas button[aria-pressed="true"] { color: #0066cc; }
+.on-black .flyout-ideas button:hover, .on-black .flyout-ideas button[aria-pressed="true"], .on-black .flyout li a:hover { color: #2997ff; }
+.flyout-note { color: var(--sub); font-size: 13px; line-height: 1.5; letter-spacing: 0; margin: 10px 0 0; }
 .flyout-more { display: none; }
 .lang { display: flex; align-items: center; color: var(--sub); font: 500 13px/1 var(--ja); justify-self: end; }
 .lang button { font: inherit; border: 0; background: none; color: var(--sub); padding: 14px 8px; cursor: pointer; white-space: nowrap; }
@@ -29,6 +35,8 @@
   .bar { gap: 8px; padding: 0 8px 0 16px; } .bar-logo { font-size: 15px; }
   .bar-nav { display: flex; gap: 0; } .bar-nav > a { display: none; } .bar-mark > button { padding: 18px 8px; }
   .lang button { padding: 14px 6px; font-size: 12px; } .flyout { padding: 24px 0 34px; }
+  .flyout { max-height: calc(100svh - 44px); overflow-y: auto; }
+  .flyout-cols { flex-direction: column; gap: 22px; } .flyout-ideas ul { column-gap: 28px; } .flyout-ideas li > button { font-size: 19px; padding: 9px 0; }
   .flyout-more { display: flex; gap: 26px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); } .flyout-more a { text-decoration: none; padding: 8px 0; }
 }
 canvas.view { display: block; width: 100%; height: 100%; }

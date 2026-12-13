@@ -66,6 +66,8 @@ export function initTop({ reduced }) {
   mk.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { byMouse = false; timer = setTimeout(() => open(false), 180); } });
   mb.addEventListener('click', () => open(byMouse || !mk.classList.contains('is-open')));
   $$('a', mk).forEach((a) => a.addEventListener('click', () => open(false)));
+  const ideas = $$('.flyout-ideas button');   // 構想のライン：選んだ印だけ付ける
+  ideas.forEach((b) => b.addEventListener('click', () => press(ideas, b)));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mk.classList.contains('is-open')) { open(false); mb.focus(); } });
   addEventListener('pointerdown', (e) => { if (!mk.contains(e.target)) open(false); });
 

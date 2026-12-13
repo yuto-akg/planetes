@@ -20,13 +20,30 @@
     <div class="bar-mark" id="bar-mark">
       <button type="button" aria-expanded="false" aria-controls="flyout" lang="en">Mark</button>
       <div class="flyout" id="flyout">
-        <p class="flyout-head" lang="en">Explore Mark</p>
-        <ul lang="en">
-          <li><a href="#series">Explore All Marks</a></li>
-          <li class="is-soon"><span>Mark 2 <small>Coming Soon</small></span></li>
-          <li><a href="#closer">Mark 1</a></li>
-          <li><a href="#series">Mark 0</a></li>
-        </ul>
+        <div class="flyout-cols">
+          <div>
+            <p class="flyout-head" lang="en">Explore Mark</p>
+            <ul lang="en">
+              <li><a href="#series">Explore All Marks</a></li>
+              <li class="is-soon"><span>Mark 2 <small>Coming Soon</small></span></li>
+              <li><a href="#closer">Mark 1</a></li>
+              <li><a href="#series">Mark 0</a></li>
+            </ul>
+          </div>
+          <!-- 構想のライン：枠だけ。選べるが、どこにも移動しない（ページができたら button を a に替える） -->
+          <div class="flyout-ideas">
+            <p class="flyout-head" lang="en">Concepts</p>
+            <ul lang="en">
+              <li><button type="button" aria-pressed="false">Mark 1 Stone</button></li>
+              <li><button type="button" aria-pressed="false">Mark 1 Wood</button></li>
+              <li><button type="button" aria-pressed="false">Mark 1 ASTRA</button></li>
+              <li><button type="button" aria-pressed="false">Mark 1 Deep Sea</button></li>
+              <li><button type="button" aria-pressed="false">Matrix</button></li>
+              <li><button type="button" aria-pressed="false">Quantum World</button></li>
+            </ul>
+            <p class="flyout-note" data-en="Ideas for the future. Not made yet.">これからの構想です。実物はまだありません。</p>
+          </div>
+        </div>
         <div class="flyout-more" lang="en"><a href="#app">App</a><a href="#journal">Journal</a><a href="#research">Research</a></div>
       </div>
     </div>
