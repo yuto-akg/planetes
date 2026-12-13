@@ -30,7 +30,7 @@ const DIAL = {
   white: { color: 0xeeeeea, roughness: 0.8, plate: 1, density: 0, envMapIntensity: 0.55 },
 };
 
-export async function createKit() {
+export async function createKit({ maxDpr = 1.75 } = {}) {
   const gl = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -211,7 +211,7 @@ export async function createKit() {
   }
   let W = 0, H = 0;
   function render(v, dt) {
-    const dpr = Math.min(devicePixelRatio, 1.75), w = Math.round(v.canvas.clientWidth * dpr), h = Math.round(v.canvas.clientHeight * dpr);
+    const dpr = Math.min(devicePixelRatio, maxDpr), w = Math.round(v.canvas.clientWidth * dpr), h = Math.round(v.canvas.clientHeight * dpr);
     if (!w || !h) return;
     if (v.canvas.width !== w || v.canvas.height !== h) { v.canvas.width = w; v.canvas.height = h; }
     if (w > W || h > H) { W = Math.max(W, w); H = Math.max(H, h); renderer.setPixelRatio(1); renderer.setSize(W, H, false); }
