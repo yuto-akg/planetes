@@ -3,11 +3,11 @@
 export function initMarks(root, { reduced }) {
   const $$ = (s) => [...root.querySelectorAll(s)], li = root.querySelector('.mk-one'), head = li.querySelector('.mk-head'), btn = head.querySelector('.mk-item'), tog = head.querySelector('.mk-toggle'), sub = li.querySelector('.mk-sub'), needle = li.querySelector('.mk-needle');
   const left = $$('.mk-item'), kinds = $$('.mk-kind'), wide = matchMedia('(min-width: 761px)');
-  let opened = false, over = null, picked = null, target = null, seek = false, seekUntil = 0, timer = 0, raf = 0, last = 0, a = 0, v = 0, t = 0;
+  let opened = false, over = null, picked = null, onHead = false, target = null, seek = false, seekUntil = 0, timer = 0, raf = 0, last = 0, a = 0, v = 0, t = 0;
 
-  // 合わせたものは濃いまま、ほかを薄くする
+  // 合わせたものは濃いまま、ほかを薄くする。マウスが「Mark 1」にある間（onHead）は、右の種類も薄くする
   const shade = (list, on) => { list.forEach((e) => e.classList.toggle('is-dim', !!on && e !== on)); };
-  const paint = () => { shade(kinds, over && kinds.includes(over) ? over : picked); shade(left, left.includes(over) ? over : opened ? btn : null); };
+  const paint = () => { shade(kinds, kinds.includes(over) ? over : picked || (onHead ? btn : null)); shade(left, left.includes(over) ? over : opened ? btn : null); };
 
   const angleTo = (x, y) => { const r = needle.getBoundingClientRect(); return Math.atan2(y - r.top - r.height / 2, x - r.left - r.width / 2); };
   const aim = () => {   // 指す先。種類の文字の、左寄りの中央
@@ -30,7 +30,7 @@ export function initMarks(root, { reduced }) {
   const open = (on) => {
     clearTimeout(timer); if (on === opened) return;
     opened = on; li.classList.toggle('is-open', on); tog.setAttribute('aria-expanded', String(on)); sub.inert = !on;
-    if (!on) { picked = null; kinds.forEach((k) => k.matches('button') && k.setAttribute('aria-pressed', 'false')); look(null); }
+    if (!on) { picked = null; onHead = false; kinds.forEach((k) => k.matches('button') && k.setAttribute('aria-pressed', 'false')); look(null); }
     paint();
   };
   const hover = (el) => { over = el; paint(); };
@@ -39,13 +39,13 @@ export function initMarks(root, { reduced }) {
   left.forEach((el) => {
     const zone = el === btn ? head : el;
     zone.addEventListener('pointerenter', mouse(() => {
-      clearTimeout(timer); hover(el);
+      clearTimeout(timer); onHead = el === btn; hover(el);
       if (el === btn) { open(true); search(); } else if (opened) timer = setTimeout(() => open(false), 260);   // 斜めに右へ動く途中で閉じないように少し待つ
     }));
     zone.addEventListener('pointerleave', mouse(() => hover(null)));
   });
   head.addEventListener('pointerleave', mouse((e) => look({ x: e.clientX, y: e.clientY })));
-  sub.addEventListener('pointerenter', mouse(() => clearTimeout(timer)));
+  sub.addEventListener('pointerenter', mouse(() => { clearTimeout(timer); onHead = false; paint(); }));
   root.addEventListener('pointermove', mouse((e) => { if (opened && over !== btn && !kinds.includes(over)) look({ x: e.clientX, y: e.clientY }); }));   // 種類の間ではカーソルを追う
   kinds.forEach((k) => {
     k.addEventListener('pointerenter', mouse(() => { clearTimeout(timer); hover(k); look(k); }));

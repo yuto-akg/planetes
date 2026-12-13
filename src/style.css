@@ -61,7 +61,7 @@ a { color: inherit; }
 .bar-logo { font: 600 17px/1 var(--latin); letter-spacing: .22em; text-decoration: none; }
 .bar-nav { display: flex; gap: 22px; margin-left: auto; font: 500 14px/1 var(--latin); }
 .bar-nav a { text-decoration: none; color: var(--sub); transition: color .2s; }
-.bar-nav a:hover, .bar-nav a.is-active { color: var(--fg); }
+.bar-nav a:hover { color: var(--fg); }
 .bar-cta { font: 500 14px/1 var(--ja); text-decoration: none; padding: 10px 16px; border-radius: 12px; background: var(--fg); color: var(--bg); transition: background-color .7s, color .7s; }
 @media (max-width: 760px) { .bar-nav { display: none; } .bar-cta { margin-left: auto; } }
 

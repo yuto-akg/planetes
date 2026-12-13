@@ -19,7 +19,7 @@
 .flyout-head { color: var(--sub); font: 400 13px/1.4 var(--latin); letter-spacing: 0; }
 .flyout ul { list-style: none; margin-block: 0; padding: 0; } .flyout { max-height: calc(100svh - 52px); overflow-y: auto; }
 .flyout .mk-item, .is-soon > span, .flyout .mk-kind { display: inline-flex; align-items: center; padding: 6px 0; border: 0; background: none; font: 600 27px/1.2 var(--latin); letter-spacing: -.015em; word-spacing: .14em; text-align: left; text-decoration: none; white-space: nowrap; color: var(--fg); cursor: pointer; transition: color .2s; }
-.is-soon > span { color: #86868b; cursor: default; } .flyout small { font-size: 14px; font-weight: 500; letter-spacing: 0; word-spacing: 0; margin-left: 10px; color: #86868b; }
+.is-soon > span { color: #a1a1a6; cursor: default; } .flyout small { font-size: 14px; font-weight: 500; letter-spacing: 0; word-spacing: 0; margin-left: 10px; color: #86868b; }
 .flyout .mk-item.is-dim, .flyout .mk-kind.is-dim { color: #a1a1a6; } .on-black .flyout .mk-item.is-dim, .on-black .flyout .mk-kind.is-dim { color: #636368; }
 /* 左に Mark の一覧、右に Mark 1 の種類。右が開くと下の余白行だけが伸び、左の行は動かない */
 .mk-list { display: grid; grid-template-columns: max-content 1fr; grid-template-rows: repeat(4, auto) 1fr; column-gap: clamp(56px, 9vw, 130px); padding-top: 12px !important; justify-items: start; }
@@ -32,16 +32,26 @@
 .flyout .mk-kind { word-spacing: .2em; font-size: 22px; padding: 7px 0; }
 .flyout-note { color: var(--sub); font-size: 13px; line-height: 1.5; letter-spacing: 0; margin: 10px 0 0; }
 .flyout-more { display: none; }
-.lang { display: flex; align-items: center; color: var(--sub); font: 500 13px/1 var(--ja); justify-self: end; }
-.lang button { font: inherit; border: 0; background: none; color: var(--sub); padding: 14px 8px; cursor: pointer; white-space: nowrap; }
-.lang button[aria-pressed="true"] { color: var(--fg); font-weight: 700; }
+/* 合わせた項目だけ濃く、ほかは薄く。ロゴも同じ（押せることが伝わるように）。今いる場所は濃いまま */
+.bar { --dim: #a1a1a6; } .bar.on-black { --dim: #6e6e73; }
+.bar-logo, .bar-mark > button { transition: color .2s; } .bar [aria-current] { color: var(--fg); }
+.bar:has(.is-open) :is(.bar-logo, .bar-nav > a) { color: var(--dim); }
+@media (hover: hover) {
+  .bar:has(.bar-logo:hover, .bar-nav > a:hover, .bar-mark > button:hover) :is(.bar-logo, .bar-nav > a, .bar-mark > button) { color: var(--dim); }
+  .bar:has(.bar-logo:hover, .bar-nav > a:hover, .bar-mark > button:hover) :is(.bar-logo, .bar-nav > a, .bar-mark > button):hover { color: var(--fg); }
+}
+:is(.bar-logo, .bar-nav > a):active { opacity: .5; } .bar-logo { padding: 18px 12px 18px 0; }
+/* 言語：選んでいるほうを塗りつぶす */
+.lang { display: flex; align-items: center; justify-self: end; padding: 3px; border-radius: 99px; background: rgba(120, 120, 128, .18); font: 500 12px/1 var(--ja); }
+.lang button { position: relative; font: inherit; border: 0; border-radius: 99px; background: none; color: var(--fg); padding: 8px 12px; cursor: pointer; white-space: nowrap; transition: background-color .2s, color .2s; } .lang button::after { content: ""; position: absolute; inset: -9px 0; }
+.lang button[aria-pressed="true"] { background: var(--fg); color: var(--bg); font-weight: 700; }
 @media (max-width: 760px) {
   .bar { gap: 8px; padding: 0 8px 0 16px; } .bar-logo { font-size: 15px; }
   .bar-nav { display: flex; gap: 0; } .bar-nav > a { display: none; } .bar-mark > button { padding: 18px 8px; }
-  .lang button { padding: 14px 6px; font-size: 12px; } .flyout { padding: 24px 0 34px; }
+  .lang button { padding: 8px 9px; font-size: 11px; } .flyout { padding: 24px 0 34px; }
   /* スマホ：Mark 1 のすぐ下に開く */
   .mk-list { display: block; } .mk-list > .mk-one { display: block; } .mk-sub > div { padding-left: 18px; } .mk-sub .flyout-note { padding-bottom: 14px; } .flyout .mk-kind { font-size: 19px; padding: 9px 0; }
-  .flyout-more { display: flex; gap: 26px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); } .flyout-more a { text-decoration: none; padding: 8px 0; }
+  .flyout-more { display: flex; gap: 8px 18px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); } .flyout-more a { text-decoration: none; padding: 8px 0; }
 }
 canvas.view { display: block; width: 100%; height: 100%; }
 

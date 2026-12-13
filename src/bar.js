@@ -27,5 +27,16 @@ export function initBar({ reduced }) {
   $$('a', mk).forEach((a) => a.addEventListener('click', () => open(false)));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mk.classList.contains('is-open')) { open(false); mb.focus(); } });
   addEventListener('pointerdown', (e) => { if (!mk.contains(e.target)) open(false); });
+  // ---- 今いる場所：ページ、または読んでいる見出しの項目だけを濃くする ----
+  const clean = (u) => new URL(u, location.href).pathname.replace(/\.html$/, '').replace(/\/(index)?$/, ''), here = clean(location.href);
+  const logo = $('.bar-logo'), links = $$('.bar-nav > a'), mine = links.filter((a) => a.hash && clean(a.href) === here);
+  const page = /\/mark\d+$/.test(here) ? mb : clean(logo.href) === here ? logo : links.find((a) => !a.hash && clean(a.href) === here);
+  const mark = (on) => [logo, mb, ...links].forEach((e) => { if (e === on) e.setAttribute('aria-current', 'true'); else e.removeAttribute('aria-current'); });
+  mark(page); let reading = null;
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e) => { if (e.isIntersecting) reading = e.target.id; else if (reading === e.target.id) reading = null; });
+    mark(mine.find((a) => a.hash.slice(1) === reading) || page);
+  }, { rootMargin: '-50% 0px -50% 0px' });
+  mine.forEach((a) => { const s = document.getElementById(a.hash.slice(1)); if (s) io.observe(s); });
   return { setText };
 }

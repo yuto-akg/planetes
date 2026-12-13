@@ -14,11 +14,6 @@ smoothScroll({ reduced, hold: (...a) => (holdTop ? holdTop(...a) : a[1]) });
 revealWords({ reduced });
 playInView({ reduced });
 
-// ヘッダーの今いる場所
-document.querySelectorAll('.bar-nav > a[href^="#"]').forEach((a) => {
-  ScrollTrigger.create({ trigger: a.getAttribute('href'), start: 'top 50%', end: 'bottom 50%', onToggle: (st) => a.classList.toggle('is-active', st.isActive) });
-});
-
 // アプリの紹介に入ったら、ページ全体を暗い面に切り替える（MacBook Pro のページのように）
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 ScrollTrigger.create({
