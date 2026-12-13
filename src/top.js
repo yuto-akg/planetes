@@ -72,13 +72,13 @@ export function initTop({ reduced }) {
   // ---- トップの文字：本体の後ろから広がる ----
   const word = $('.top-word'), ease = gsap.parseEase('power2.out'); let heroP = 0;
   const pin = $('.top-pin'); let lit = false;
-  const flash = (p) => { const on = p > 0.5; if (on === lit) return; lit = on; pin.classList.toggle('is-lit', on); };
+  const flash = (p) => { const on = p > 0.55; pin.style.setProperty('--d', clamp01((p - 0.04) / 0.36)); if (on === lit) return; lit = on; pin.classList.toggle('is-lit', on); };
   const drawWord = (p) => {
     heroP = p; flash(p); if (S) S.hero.p = p; const e = ease(clamp01(p / 0.75));
     word.style.setProperty('--s', 0.3 + 0.7 * e); word.style.setProperty('--o', clamp01(p / 0.12));
     word.style.setProperty('--ty', `calc(-50% + ${25 * e}vh)`); word.style.setProperty('--m', clamp01((p - 0.65) / 0.15));
   };
-  // 文字が出そろったら一度だけ、文字が白く灯る（見た目は proto.css の top-lit）
+  // 文字が出そろったら後ろの光がつき、逆光で文字が浮かぶ（見た目は proto.css の「逆光」）
   let revealP = reduced ? 1 : 0;
   const drawReveal = (p) => {
     revealP = p; if (S) S.reveal.p = p;
