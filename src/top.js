@@ -1,4 +1,5 @@
 // 簡易版のヘッダー・トップ・ハイライト・closer look の操作
+import { initMarks } from './marks.js';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 const loadScenes = () => import('./scenes.js');   // 3D は後から読み込む
@@ -59,15 +60,13 @@ export function initTop({ reduced }) {
   }));
 
   // ---- Mark の一覧：カーソルで開く。タップとキーボードでも開く ----
-  const mk = $('#bar-mark'), mb = $('button', mk); let timer;
-  const open = (v) => { clearTimeout(timer); mk.classList.toggle('is-open', v); mb.setAttribute('aria-expanded', String(v)); };
+  const mk = $('#bar-mark'), mb = $('button', mk), marks = initMarks($('#flyout'), { reduced }); let timer;
+  const open = (v) => { clearTimeout(timer); mk.classList.toggle('is-open', v); mb.setAttribute('aria-expanded', String(v)); if (!v) marks.close(); };
   let byMouse = false;
   mk.addEventListener('pointerenter', (e) => { byMouse = e.pointerType === 'mouse'; if (byMouse) open(true); });
   mk.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { byMouse = false; timer = setTimeout(() => open(false), 180); } });
   mb.addEventListener('click', () => open(byMouse || !mk.classList.contains('is-open')));
   $$('a', mk).forEach((a) => a.addEventListener('click', () => open(false)));
-  const ideas = $$('.flyout-ideas button');   // 構想のライン：選んだ印だけ付ける
-  ideas.forEach((b) => b.addEventListener('click', () => press(ideas, b)));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mk.classList.contains('is-open')) { open(false); mb.focus(); } });
   addEventListener('pointerdown', (e) => { if (!mk.contains(e.target)) open(false); });
 

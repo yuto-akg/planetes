@@ -1,0 +1,61 @@
+// Mark の一覧：Mark 1 に合わせると右に種類が並び、横の赤い針がコンパスのように動く。
+// 迷っている間はゆっくり回って探し、種類に合わせるとその方向を指す
+export function initMarks(root, { reduced }) {
+  const $$ = (s) => [...root.querySelectorAll(s)], li = root.querySelector('.mk-one'), btn = li.querySelector('.mk-toggle'), sub = li.querySelector('.mk-sub'), needle = li.querySelector('.mk-needle');
+  const left = $$('.mk-item'), kinds = $$('.mk-kind'), wide = matchMedia('(min-width: 761px)');
+  let opened = false, over = null, picked = null, target = null, seek = false, seekUntil = 0, timer = 0, raf = 0, last = 0, a = 0, v = 0, t = 0;
+
+  // 合わせたものは濃いまま、ほかを薄くする
+  const shade = (list, on) => { list.forEach((e) => e.classList.toggle('is-dim', !!on && e !== on)); };
+  const paint = () => { shade(kinds, over && kinds.includes(over) ? over : picked); shade(left, left.includes(over) ? over : opened ? btn : null); };
+
+  const angleTo = (x, y) => { const r = needle.getBoundingClientRect(); return Math.atan2(y - r.top - r.height / 2, x - r.left - r.width / 2); };
+  const aim = () => {   // 指す先。種類の文字の、左寄りの中央
+    if (!target) return 0;
+    if (target.x !== undefined) return angleTo(target.x, target.y);
+    const r = target.getBoundingClientRect(); return angleTo(r.left + Math.min(44, r.width / 2), r.top + r.height / 2);
+  };
+  const frame = (now) => {
+    const dt = Math.min(0.04, (now - last) / 1000 || 0.016); last = now; t += dt;
+    if (seek && seekUntil && now > seekUntil) { seek = false; target = picked || kinds[0]; }
+    if (seek && !reduced) v += (2.6 + 1.9 * Math.sin(t * 2.3) - v) * Math.min(1, dt * 5);   // 速くなったり遅くなったりしながら一方向に回る
+    else { const d = aim() - a; v += (Math.atan2(Math.sin(d), Math.cos(d)) * 95 - v * 11) * dt; if (reduced) { a += Math.atan2(Math.sin(d), Math.cos(d)); v = 0; } }   // 少し行き過ぎて戻る、針の動き
+    a += v * dt; needle.style.transform = `rotate(${a}rad)`;
+    raf = opened || Math.abs(v) > 0.01 || Math.abs(Math.sin(aim() - a)) > 0.01 ? requestAnimationFrame(frame) : 0;
+  };
+  const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const look = (to) => { target = to; seek = false; run(); };
+  const search = (ms = 0) => { seek = true; seekUntil = ms && performance.now() + ms; t = 0; run(); };
+
+  const open = (on) => {
+    clearTimeout(timer); if (on === opened) return;
+    opened = on; li.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', String(on)); sub.inert = !on;
+    if (!on) { picked = null; kinds.forEach((k) => k.matches('button') && k.setAttribute('aria-pressed', 'false')); look(null); }
+    paint();
+  };
+  const hover = (el) => { over = el; paint(); };
+  const mouse = (f) => (e) => { if (e.pointerType === 'mouse') f(e); };
+
+  left.forEach((el) => {
+    el.addEventListener('pointerenter', mouse(() => {
+      clearTimeout(timer); hover(el);
+      if (el === btn) { open(true); search(); } else if (opened) timer = setTimeout(() => open(false), 260);   // 斜めに右へ動く途中で閉じないように少し待つ
+    }));
+    el.addEventListener('pointerleave', mouse(() => hover(null)));
+  });
+  btn.addEventListener('pointerleave', mouse((e) => look({ x: e.clientX, y: e.clientY })));
+  sub.addEventListener('pointerenter', mouse(() => clearTimeout(timer)));
+  root.addEventListener('pointermove', mouse((e) => { if (opened && over !== btn && !kinds.includes(over)) look({ x: e.clientX, y: e.clientY }); }));   // 種類の間ではカーソルを追う
+  kinds.forEach((k) => {
+    k.addEventListener('pointerenter', mouse(() => { clearTimeout(timer); hover(k); look(k); }));
+    k.addEventListener('pointerleave', mouse(() => { hover(null); if (picked) look(picked); }));
+    k.addEventListener('focus', () => { if (k.matches(':focus-visible')) { hover(k); look(k); } });
+    k.addEventListener('blur', () => { if (over === k) hover(null); });
+    if (k.matches('button')) k.addEventListener('click', () => { picked = k; kinds.forEach((x) => x.matches('button') && x.setAttribute('aria-pressed', String(x === k))); look(k); paint(); });   // 構想のラインは枠だけ。どこにも移動しない
+  });
+  let touch = false; btn.addEventListener('pointerdown', (e) => { touch = e.pointerType !== 'mouse'; });
+  btn.addEventListener('click', (e) => { if (e.detail && !touch) { open(true); return; } const on = !opened; open(on); if (on) search(1500); });   // 指とキーボードでは開け閉め。少し探してから止まる
+  wide.addEventListener('change', () => open(false));
+  sub.inert = true;
+  return { close: () => { over = null; open(false); paint(); } };
+}
