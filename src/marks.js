@@ -1,7 +1,7 @@
 // Mark の一覧：Mark 1 に合わせると右に種類が並び、横の赤い針がコンパスのように動く。
 // 迷っている間はゆっくり回って探し、種類に合わせるとその方向を指す
 export function initMarks(root, { reduced }) {
-  const $$ = (s) => [...root.querySelectorAll(s)], li = root.querySelector('.mk-one'), btn = li.querySelector('.mk-toggle'), sub = li.querySelector('.mk-sub'), needle = li.querySelector('.mk-needle');
+  const $$ = (s) => [...root.querySelectorAll(s)], li = root.querySelector('.mk-one'), head = li.querySelector('.mk-head'), btn = head.querySelector('.mk-item'), tog = head.querySelector('.mk-toggle'), sub = li.querySelector('.mk-sub'), needle = li.querySelector('.mk-needle');
   const left = $$('.mk-item'), kinds = $$('.mk-kind'), wide = matchMedia('(min-width: 761px)');
   let opened = false, over = null, picked = null, target = null, seek = false, seekUntil = 0, timer = 0, raf = 0, last = 0, a = 0, v = 0, t = 0;
 
@@ -29,7 +29,7 @@ export function initMarks(root, { reduced }) {
 
   const open = (on) => {
     clearTimeout(timer); if (on === opened) return;
-    opened = on; li.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', String(on)); sub.inert = !on;
+    opened = on; li.classList.toggle('is-open', on); tog.setAttribute('aria-expanded', String(on)); sub.inert = !on;
     if (!on) { picked = null; kinds.forEach((k) => k.matches('button') && k.setAttribute('aria-pressed', 'false')); look(null); }
     paint();
   };
@@ -37,13 +37,14 @@ export function initMarks(root, { reduced }) {
   const mouse = (f) => (e) => { if (e.pointerType === 'mouse') f(e); };
 
   left.forEach((el) => {
-    el.addEventListener('pointerenter', mouse(() => {
+    const zone = el === btn ? head : el;
+    zone.addEventListener('pointerenter', mouse(() => {
       clearTimeout(timer); hover(el);
       if (el === btn) { open(true); search(); } else if (opened) timer = setTimeout(() => open(false), 260);   // 斜めに右へ動く途中で閉じないように少し待つ
     }));
-    el.addEventListener('pointerleave', mouse(() => hover(null)));
+    zone.addEventListener('pointerleave', mouse(() => hover(null)));
   });
-  btn.addEventListener('pointerleave', mouse((e) => look({ x: e.clientX, y: e.clientY })));
+  head.addEventListener('pointerleave', mouse((e) => look({ x: e.clientX, y: e.clientY })));
   sub.addEventListener('pointerenter', mouse(() => clearTimeout(timer)));
   root.addEventListener('pointermove', mouse((e) => { if (opened && over !== btn && !kinds.includes(over)) look({ x: e.clientX, y: e.clientY }); }));   // 種類の間ではカーソルを追う
   kinds.forEach((k) => {
@@ -53,8 +54,14 @@ export function initMarks(root, { reduced }) {
     k.addEventListener('blur', () => { if (over === k) hover(null); });
     if (k.matches('button')) k.addEventListener('click', () => { picked = k; kinds.forEach((x) => x.matches('button') && x.setAttribute('aria-pressed', String(x === k))); look(k); paint(); });   // 構想のラインは枠だけ。どこにも移動しない
   });
-  let touch = false; btn.addEventListener('pointerdown', (e) => { touch = e.pointerType !== 'mouse'; });
-  btn.addEventListener('click', (e) => { if (e.detail && !touch) { open(true); return; } const on = !opened; open(on); if (on) search(1500); });   // 指とキーボードでは開け閉め。少し探してから止まる
+  // 指：一度目のタップで種類を開き、開いているときの「Mark 1」はページの一番上へ。マウス：クリックですぐ一番上へ。針のボタンは開け閉め
+  let touch = false; head.addEventListener('pointerdown', (e) => { touch = e.pointerType !== 'mouse'; });
+  head.addEventListener('click', (e) => {
+    const onNeedle = tog.contains(e.target), key = !e.detail;
+    if (!onNeedle && (opened || key || !touch)) return;
+    e.preventDefault(); e.stopPropagation();
+    const on = !opened || (!key && !touch); open(on); if (on && (key || touch)) search(1500);
+  }, true);
   wide.addEventListener('change', () => open(false));
   sub.inert = true;
   return { close: () => { over = null; open(false); paint(); } };

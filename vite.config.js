@@ -1,11 +1,20 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+
+// ヘッダーは src/bar.html の 1 つだけ。<!-- bar:home --> はトップページ用、<!-- bar:sub --> はほかのページ用
+const bar = {
+  name: 'planetes-bar',
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replace(/<!-- bar:(home|sub) -->/, (_, at) => readFileSync(new URL('./src/bar.html', import.meta.url), 'utf8').trim()
+    .replaceAll('{{home}}', at === 'home' ? '' : './').replace('{{state}}', at === 'home' ? ' on-black is-clear' : '')) },
+};
 
 // Served at https://yuto-akg.github.io/planetes/
 export default defineConfig({
   base: '/planetes/',
+  plugins: [bar],
   build: {
     target: 'es2022',
-    rollupOptions: { input: { main: 'index.html', lab: 'lab.html', opening: 'opening.html' } },
+    rollupOptions: { input: { main: 'index.html', mark0: 'mark0.html', lab: 'lab.html', opening: 'opening.html' } },
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 900,
   },

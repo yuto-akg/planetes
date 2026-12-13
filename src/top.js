@@ -1,5 +1,5 @@
 // 簡易版のヘッダー・トップ・ハイライト・closer look の操作
-import { initMarks } from './marks.js';
+import { initBar } from './bar.js';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 const loadScenes = () => import('./scenes.js');   // 3D は後から読み込む
@@ -50,25 +50,7 @@ export function initTop({ reduced }) {
   ui.innerHTML = ITEMS.map(([id, label, ja, en]) => `<li class="cl" data-id="${id}"><button type="button" class="cl-btn" aria-expanded="false">${label}</button>
     <div class="cl-body"><p data-en='${en}'>${ja}</p>${EXTRA[id] || ''}</div></li>`).join('');
 
-  // ---- 言語：data-en を持つ要素だけ入れ替える ----
-  const setText = (el, ja, en) => { el.dataset.ja = ja; el.dataset.en = en; el.innerHTML = document.documentElement.lang === 'en' ? en : ja; };
-  $$('[data-en]').forEach((el) => { el.dataset.ja = el.innerHTML; });
-  const langs = $$('.lang button');
-  langs.forEach((b) => b.addEventListener('click', () => {
-    document.documentElement.lang = b.dataset.lang; press(langs, b);
-    $$('[data-en]').forEach((el) => { el.innerHTML = b.dataset.lang === 'en' ? el.dataset.en : el.dataset.ja; });
-  }));
-
-  // ---- Mark の一覧：カーソルで開く。タップとキーボードでも開く ----
-  const mk = $('#bar-mark'), mb = $('button', mk), marks = initMarks($('#flyout'), { reduced }); let timer;
-  const open = (v) => { clearTimeout(timer); mk.classList.toggle('is-open', v); mb.setAttribute('aria-expanded', String(v)); if (!v) marks.close(); };
-  let byMouse = false;
-  mk.addEventListener('pointerenter', (e) => { byMouse = e.pointerType === 'mouse'; if (byMouse) open(true); });
-  mk.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { byMouse = false; timer = setTimeout(() => open(false), 180); } });
-  mb.addEventListener('click', () => open(byMouse || !mk.classList.contains('is-open')));
-  $$('a', mk).forEach((a) => a.addEventListener('click', () => open(false)));
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && mk.classList.contains('is-open')) { open(false); mb.focus(); } });
-  addEventListener('pointerdown', (e) => { if (!mk.contains(e.target)) open(false); });
+  const { setText } = initBar({ reduced });   // 言語の切り替えと Mark の一覧（上の一覧を組み立てたあとに呼ぶ）
 
   // ---- トップ：光と本体は scenes.js が描く。ここでは文字の位置と、ヘッダーの白黒だけを合わせる ----
   const top = $('#hero'), word = $('.top-word'), bar = $('#bar'); let heroP = reduced ? 1 : 0, dark = null, heldAt = 0, litAt = 0;

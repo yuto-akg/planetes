@@ -27,7 +27,7 @@ html.is-dark {
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--bg); color: var(--fg); -webkit-text-size-adjust: 100%; transition: background-color .7s ease, color .7s ease; }
+html { overflow-x: clip; background: var(--bg); color: var(--fg); -webkit-text-size-adjust: 100%; transition: background-color .7s ease, color .7s ease; }
 body { margin: 0; font: 400 17px/1.85 var(--ja); letter-spacing: .02em; overflow-x: clip; }
 img { max-width: 100%; display: block; }
 [hidden] { display: none !important; }
@@ -92,7 +92,7 @@ main section a, main section button, main section .journal-track, main section .
 
 /* ---------- idea ---------- */
 .idea { min-height: 150svh; padding: 30svh var(--gut) 20svh; max-width: var(--max); margin: 0 auto; position: relative; }
-.idea::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--gut)); background: var(--bg); z-index: -1; }
+.idea::before { content: ''; position: absolute; inset: 0 calc(50% - 50vw); background: var(--bg); z-index: -1; }
 .idea-en { font-size: clamp(48px, 9vw, 140px); line-height: .98; letter-spacing: -.035em; }
 .idea-ja { margin-top: 8vh; max-width: 30em; font-size: clamp(20px, 2.3vw, 30px); line-height: 1.75; font-weight: 500; }
 [data-reveal-words] .w { color: var(--mute); transition: color .35s; }
