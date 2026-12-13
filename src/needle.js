@@ -1,4 +1,4 @@
-// 針の見比べ（needle.html）。本番の Mark の一覧をそのまま 2 つ並べ、針の形だけを変える
+// 針の見比べ（needle.html）。本番の Mark の一覧をそのまま 並べ、針の形だけを変える
 import './style.css';
 import './proto.css';
 import './needle.css';
@@ -7,6 +7,7 @@ import { initMarks } from './marks.js';
 
 // どちらも重心を中心に、その場で回る
 const CASES = [
+  ['C. A と B の中間', 'M7.33 0-3.67 4.85v-9.7z'],
   ['A. 正三角形', 'M6 0-3 5.2V-5.2z'],
   ['B. 先が少し長い二等辺三角形', 'M8.67 0-4.33 4.5v-9z'],
 ];
