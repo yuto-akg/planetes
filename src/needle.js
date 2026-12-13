@@ -21,5 +21,5 @@ function draw() {
 }
 const put = (v) => { [len.value, wid.value] = v.split(','); draw(); };
 [len, wid].forEach((r) => r.addEventListener('input', draw)); sets.forEach((b) => b.addEventListener('click', () => put(b.dataset.v)));
-put(/^#[\d.]+,[\d.]+$/.test(location.hash) ? location.hash.slice(1) : '11,9.5');
+put(/^#[\d.]+,[\d.]+$/.test(location.hash) ? location.hash.slice(1) : '10,10.5');
 $('#tone').addEventListener('click', (e) => { const on = document.documentElement.classList.toggle('is-dark'); document.body.classList.toggle('on-black', on); e.target.textContent = on ? '背景を白に' : '背景を黒に'; });

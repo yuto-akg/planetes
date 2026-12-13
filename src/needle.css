@@ -1,8 +1,9 @@
 /* 針の形を決めるページ（needle.html） */
 .nd main { width: min(900px, 100% - 40px); margin: 0 auto; padding: 24px 0; } .nd main > p { margin: 14px 0 22px; font-size: 14px; color: var(--sub); }
+.nd .nd-tool { pointer-events: auto; } /* 本番の main section はマウスを通すので戻す */
 .nd-tool { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; } .nd-tool > div { flex: 1 1 320px; }
 .nd-big { flex: none; width: 130px; height: 130px; } .nd-big path { fill: var(--needle); }
-.nd-tool label { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 15px; } .nd-tool label input { flex: 1; accent-color: var(--fg); margin-left: auto; max-width: 420px; } .nd-tool output { width: 2.6em; font-variant-numeric: tabular-nums; }
+.nd-tool label { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 15px; } .nd-tool label input { flex: 1; height: 30px; cursor: pointer; accent-color: var(--fg); margin-left: auto; max-width: 420px; } .nd-tool output { width: 2.6em; font-variant-numeric: tabular-nums; }
 .nd-set { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
 .nd-set button { font: 600 13px/1 var(--ja); padding: 10px 14px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--fg); cursor: pointer; } .nd-set button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .nd .flyout { position: static; clip-path: none; visibility: visible; box-shadow: none; max-height: none; padding: 0; background: none; min-height: 360px; } .nd .flyout > * { width: 100%; }
