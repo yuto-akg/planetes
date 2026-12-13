@@ -1,0 +1,9 @@
+/* 針の見比べ（needle.html） */
+.nd-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: min(1240px, 100% - 48px); margin: 0 auto; padding: 22px 0; font-size: 15px; } .nd-head p { margin: 0; }
+.nd-head button { flex: none; font: 600 14px/1 var(--ja); padding: 11px 16px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--fg); cursor: pointer; }
+#cases { display: grid; grid-template-columns: 1fr 1fr; width: min(1240px, 100% - 48px); margin: 0 auto; gap: 48px; }
+#cases section { min-height: 470px; } #cases h2 { margin: 0; font: 700 19px/1.4 var(--ja); }
+.nd-big { display: block; width: 84px; height: 84px; margin: 4px 0 4px -20px; } .nd-big path { fill: var(--needle); }
+.nd .flyout { position: static; clip-path: none; visibility: visible; box-shadow: none; max-height: none; padding: 0; background: none; } .nd .flyout > * { width: 100%; }
+.nd .mk-list { column-gap: 36px; }
+@media (max-width: 1000px) { #cases { grid-template-columns: 1fr; } }

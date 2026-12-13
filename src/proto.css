@@ -24,7 +24,7 @@
 /* 左に Mark の一覧、右に Mark 1 の種類。右が開くと下の余白行だけが伸び、左の行は動かない */
 .mk-list { display: grid; grid-template-columns: max-content 1fr; grid-template-rows: repeat(4, auto) 1fr; column-gap: clamp(56px, 9vw, 130px); padding-top: 12px !important; justify-items: start; }
 .mk-list > li { grid-column: 1; } .mk-list > .mk-one { display: contents; } .mk-head { grid-column: 1; grid-row: 3; display: flex; align-items: center; } .mk-list > li:last-child { grid-row: 4; }
-/* 針は小さな正三角形。文字盤の上の針と同じように、中心のまわりを回る */
+/* 針は小さな正三角形。その場で回る */
 .mk-toggle { border: 0; background: none; margin: 0 0 0 4px; padding: 8px; line-height: 0; cursor: pointer; }
 .mk-needle { width: 28px; height: 28px; } .mk-needle path { fill: var(--needle); }
 .mk-sub { grid-column: 2; grid-row: 1 / -1; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .4s cubic-bezier(.3, .7, .2, 1), opacity .25s; }
