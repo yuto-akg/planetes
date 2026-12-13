@@ -1,25 +1,25 @@
-// 針の見比べ（needle.html）。本番の Mark の一覧をそのまま 並べ、針の形だけを変える
+// 針の形を決めるページ（needle.html）。本番の Mark の一覧を置き、長さと幅をつまみで変える
 import './style.css';
 import './proto.css';
 import './needle.css';
 import barHtml from './bar.html?raw';
 import { initMarks } from './marks.js';
 
-// どちらも重心を中心に、その場で回る
-const CASES = [
-  ['C. A と B の中間', 'M7.33 0-3.67 4.85v-9.7z'],
-  ['A. 正三角形', 'M6 0-3 5.2V-5.2z'],
-  ['B. 先が少し長い二等辺三角形', 'M8.67 0-4.33 4.5v-9z'],
-];
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, main = document.querySelector('#cases');
-const fly = new DOMParser().parseFromString(barHtml, 'text/html').querySelector('#flyout');
-fly.removeAttribute('id'); fly.querySelector('.flyout-more').remove();
-CASES.forEach(([name, d], i) => {
-  const s = document.createElement('section'), f = fly.cloneNode(true);
-  s.innerHTML = `<h2>${name}</h2><svg class="nd-big" viewBox="-14 -14 28 28" aria-hidden="true"><path d="${d}"/></svg>`; s.append(f); main.append(s);
-  f.querySelector('.mk-needle path').setAttribute('d', d); f.querySelector('.mk-sub').id = `sub${i}`; f.querySelector('.mk-toggle').setAttribute('aria-controls', `sub${i}`);
-  const m = initMarks(f, { reduced }); f.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') m.close(); });
-  f.addEventListener('click', (e) => { if (e.target.closest('a')) e.preventDefault(); });   // ここではどこにも移動しない
-});
-const tone = document.querySelector('#tone');
-tone.addEventListener('click', () => { const on = document.documentElement.classList.toggle('is-dark'); document.body.classList.toggle('on-black', on); tone.textContent = on ? '白い背景で見る' : '黒い背景で見る'; });
+const $ = (s) => document.querySelector(s), fly = new DOMParser().parseFromString(barHtml, 'text/html').querySelector('#flyout');
+fly.querySelector('.flyout-more').remove(); $('#menu').append(fly);
+const marks = initMarks(fly, { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches });
+fly.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') marks.close(); });
+fly.addEventListener('click', (e) => { if (e.target.closest('a')) e.preventDefault(); });   // ここではどこにも移動しない
+
+const len = $('#len'), wid = $('#wid'), sets = [...document.querySelectorAll('[data-v]')], n = (x) => +x.toFixed(2);
+function draw() {
+  const L = +len.value, W = +wid.value;   // 重心を中心に置く（先まで長さの 2/3、後ろまで 1/3）
+  document.querySelectorAll('.nd-big path, .mk-needle path').forEach((p) => p.setAttribute('d', `M${n(L * 2 / 3)} 0 ${n(-L / 3)} ${n(W / 2)}v${n(-W)}z`));
+  [len, wid].forEach((r) => { r.nextElementSibling.textContent = r.value; });
+  sets.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === `${L},${W}`)));
+  history.replaceState(null, '', `#${L},${W}`);   // 読み込み直しても同じ形のまま
+}
+const put = (v) => { [len.value, wid.value] = v.split(','); draw(); };
+[len, wid].forEach((r) => r.addEventListener('input', draw)); sets.forEach((b) => b.addEventListener('click', () => put(b.dataset.v)));
+put(/^#[\d.]+,[\d.]+$/.test(location.hash) ? location.hash.slice(1) : '11,9.5');
+$('#tone').addEventListener('click', (e) => { const on = document.documentElement.classList.toggle('is-dark'); document.body.classList.toggle('on-black', on); e.target.textContent = on ? '背景を白に' : '背景を黒に'; });

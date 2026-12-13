@@ -4,13 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>針の見比べ — PLANETES</title>
+<title>針の形を決める — PLANETES</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <script type="module" src="/src/needle.js"></script>
 </head>
 <body class="nd">
-<!-- 作業用の見比べページ。公開版には入らない（vite.config.js の input に載せていない） -->
-<header class="nd-head"><p>Mark 1 にカーソルを合わせて、右の種類へ動かしてください。</p><button type="button" id="tone">黒い背景で見る</button></header>
-<main id="cases"></main>
+<!-- 作業用のページ。公開版には入らない（vite.config.js の input に載せていない） -->
+<main>
+  <section class="nd-tool">
+    <svg class="nd-big" viewBox="-14 -14 28 28" aria-hidden="true"><path/></svg>
+    <div>
+      <label>長さ <input type="range" id="len" min="7" max="18" step="0.5"><output></output></label>
+      <label>幅 <input type="range" id="wid" min="5" max="16" step="0.5"><output></output></label>
+      <p class="nd-set"><button type="button" data-v="9,10.5">A 正三角形</button><button type="button" data-v="11,9.5">C 中間</button><button type="button" data-v="13,9">B 二等辺</button><button type="button" id="tone">背景を黒に</button></p>
+    </div>
+  </section>
+  <p>下の Mark 1 にカーソルを合わせて、右の種類へ動かすと、本番と同じ動きで試せます。</p>
+  <div id="menu"></div>
+</main>
 </body>
 </html>
