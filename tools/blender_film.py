@@ -10,6 +10,8 @@ def arg(name, default):
     return type(default)(argv[argv.index(name) + 1]) if name in argv else default
 TEST = arg('--test', -1); SAMPLES = arg('--samples', 64)
 M = json.load(open(ROOT + '/tools/' + arg('--motion', 'film_motion.json'), encoding='utf-8'))
+HL1 = '--hl1' in argv   # ハイライト1枚目（src/scenes.js の gl-hl-body と同じ動き。8秒×黒白の2周）
+if HL1: M = {**M, 'fps': arg('--fps', 30), 'duration': 16, 'light': None}
 FPS = M['fps']; N = round(M['duration'] * FPS)
 START = arg('--start', 0); END = arg('--end', N - 1)
 OUT = ROOT + '/_build/film_blender/'
@@ -112,7 +114,7 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     return m
 
 BODY = int(arg('--body', '12'), 16)   # 外装の色（灰色の明るさ 16進）。白は c8 前後
-TD = 0.6 if BODY < 0x80 else 0.96
+TD = arg('--td', 0.6 if BODY < 0x80 else 0.96)   # 上面の暗さ
 shell_m = pla('Shell', BODY, 0.6, 0.45, 0.08 / 1, 1.35, TD, 0.24, ring=True, matte_below=0.008)
 base_m = pla('Base', BODY, 0.6, 0.45, 0.08, 1.35, TD, 0.24, matte_below=0.008)
 dial_m = pla('Dial', int(arg('--dial', '07'), 16), 0.75, 0.08, 1, 1, 1, 0, plate=True)
@@ -183,7 +185,7 @@ sun(0.55, (0.08, 0.5, 0.12), srgb3(0xfffcf8), 4.0)
 rim = sun(0.7, (-0.3, 0.18, -0.35), srgb3(0xf0f0f0))
 sun(0.2, (0.35, 0.05, -0.3), srgb3(0xe8e8ea))
 # 真上の小さめのソフトボックス：本体の下に、製品写真のような柔らかい接地の影を作る
-tl = bpy.data.lights.new('Top', 'AREA'); tl.energy = arg('--top', 10.0); tl.size = 0.35; tl.shape = 'DISK'
+tl = bpy.data.lights.new('Top', 'AREA'); tl.energy = arg('--top', 10.0); tl.size = arg('--topsize', 0.35); tl.shape = 'DISK'
 to = bpy.data.objects.new('Top', tl); sc.collection.objects.link(to); to.location = (0.05, 0.03, 0.55)
 to.rotation_euler = (Vector((0, 0, 0)) - to.location).to_track_quat('-Z', 'Y').to_euler()
 # この光は床だけを照らす（本体の側面を白っぽくしない）
@@ -249,6 +251,19 @@ for i in range(N):
     ct = cam_at(t); cam_s = [damp(cam_s[j], ct[j], M['camDamp'], dt) for j in range(4)]
     frames.append((yaw, head, cam_s))
 
+if HL1:
+    def ss(a, b, x): u = min(1, max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u)
+    frames = []; TAU = 2 * math.pi
+    for i in range(N):
+        t = i * dt; lap = int(t // 8); q = t - lap * 8
+        up = ss(0.8, 3, q) * (1 - ss(4.6, 6.6, q)); spin = ss(6.9, 7.9, q)
+        yaw = -0.5 + ss(0, 6.6, q) * TAU + spin * TAU * 2 + lap * TAU * 3   # 周の境目でも角度をつなげる（ブレ用）
+        u = min(1, max(0, (q - 1.4) / 2.6)); seek = 2.2 * math.exp(-4 * u) * math.cos(u * 11) * (1 - u)
+        frames.append((yaw, -yaw + (seek if q < 6.9 else 2.2 * spin), (0, 0.16 + 0.96 * up, 0.26 - 0.025 * up, 0.0217)))
+    cam_d.shift_y = 0.03
+    def color_of(i):   # そのコマの本体の色（速く回っている最中に入れ替わる）
+        t = i * dt; lap = int(t // 8); return 'white' if (lap == 1) != (ss(6.9, 7.9, t - lap * 8) > 0.5) else 'black'
+
 def pose(i):
     yaw, head, (az, el, dist, ty) = frames[i]
     rig.rotation_euler = (0, 0, light_at(i * dt))
@@ -298,6 +313,8 @@ for i in range(N):
 sc.render.fps = FPS; sc.render.use_motion_blur = '--noblur' not in argv; sc.render.motion_blur_shutter = 0.5
 sc.render.use_persistent_data = True   # コマごとの準備を使い回して速くする
 rng = [TEST] if TEST >= 0 else range(START, END + 1)
+if '--frames' in argv: rng = [int(x) for x in arg('--frames', '').split(',')]
+if HL1: rng = [i for i in rng if color_of(i) == ('black' if BODY < 0x80 else 'white')]   # 今の色のコマだけ描く
 for i in rng:
     if os.path.exists(OUT + f'f{i:04d}.png') and '--resume' in argv: continue   # 途中で止まっても続きから
     sc.frame_set(i)
