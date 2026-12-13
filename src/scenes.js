@@ -1,29 +1,39 @@
 // 簡易版の場面：トップ、ハイライト 4 枚、Take a closer look
+import { blackout, makeLamps } from './blackout.js';
+import { makeWord, makeStage, TW, TEXT_W } from './opening-stage.js';
 import { createKit, dragSpin, clamp, smooth, damp, angDamp, lerp } from './kit.js';
 
 const TAU = Math.PI * 2, FRONT = 19 * Math.PI / 180;
 const outExpo = (x) => (x >= 1 ? 1 : 1 - 2 ** (-10 * x));
 
 export async function initScenes({ reduced }) {
-  const kit = await createKit();
+  const [kit, word] = await Promise.all([createKit(), makeWord()]), { light, lamp } = makeLamps(kit);
   const $ = (s) => document.querySelector(s);
 
-  // ---- トップ：斜めに浮いて回る。スクロールで後ろから文字が広がる ----
-  const hero = { p: 0 };
-  kit.addView({
+  // ---- トップ：真っ暗な中で、本体の後ろから光が広がり、輪郭と文字が現れる ----
+  const hero = { p: reduced ? 1 : 0, P: null, onDraw: null };
+  const { uni, set, back, front } = makeStage(word), wordEl = $('.top-word'), pin = $('.top-pin');
+  const heroView = kit.addView({
     canvas: $('#gl-hero'),
     init(v) {
-      v.u = kit.makeUnit(); v.tilt = new kit.THREE.Group(); v.tilt.add(v.u.root); v.group.add(v.tilt);
-      v.sh = kit.makeShadow(0.15); v.sh.position.y = -0.062; v.sh.material.opacity = 0.3; v.group.add(v.sh);
+      v.u = kit.makeUnit(); v.tilt = new kit.THREE.Group(); v.tilt.add(v.u.root); v.group.add(back, front, v.tilt);
+      v.needle = v.u.movers.Dial.children[0].children.at(-1);
     },
-    update(v, t) {
-      const p = smooth(0, 0.8, hero.p), a = reduced ? 0.6 : t * 0.55;
-      v.sh.material.opacity = 0.3 * (1 - smooth(0.15, 0.5, hero.p));   // 文字が出たら床の影は消す（文字を濁らせない）
-      v.tilt.rotation.set(0.1, 0, lerp(-0.2, -0.12, p)); v.tilt.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.0015;
-      v.u.root.rotation.y = a; v.u.setHeading(-a + Math.sin(t * 0.5) * 0.5);
-      v.look(0, lerp(0.5, 0.42, p), lerp(0.28, 0.265, p), { y: lerp(0.01, -0.1, p), minAspect: 1.05 });
+    update(v, t, dt) {
+      const to = clamp(hero.p / 0.94);   // 最後の 6% は止めて見せる
+      hero.P = hero.P === null || reduced ? to : damp(hero.P, to, 4.2, dt); if (Math.abs(hero.P - to) < 0.001) hero.P = to;
+      const p = hero.P, w = v.canvas.width, h = v.canvas.height, asp = w / h, e = smooth(0, 0.8, p), b = blackout(p, t, clamp(asp / 1.6, 0.45, 1.1));
+      const fade = smooth(0.95, 1, p); back.visible = fade < 1; front.visible = b.u.uVeil > 0;
+      set({ ...b.u, uRes: [w, h], uT: t % 100, uInk: 1, uFade: fade, uWord: [0, b.word.y, wordEl.offsetWidth / pin.clientHeight * TW / TEXT_W * b.word.s, 0] });
+      light(b.light); lamp(...b.back); v.needle.material.emissiveIntensity = 0.12 * b.light;
+      const a = reduced ? 0.6 : t * 0.55;
+      v.tilt.rotation.set(0.1, 0, lerp(-0.2, -0.12, e)); v.tilt.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.0015;
+      v.u.root.rotation.y = a; v.u.setHeading(-a + (reduced ? 0 : Math.sin(t * 0.5) * 0.5));
+      v.look(0, lerp(0.5, 0.42, e), lerp(0.28, 0.265, e), { y: lerp(0.01, -0.1, e), minAspect: 1.05 });
+      hero.onDraw?.({ p, word: b.word });
     },
   });
+  heroView.after = () => { light(1); lamp(0, 0, 0.2, 0); };   // ほかの場面は、いつもの照明に戻す
 
   // ---- ハイライト ----
   const hl = [];

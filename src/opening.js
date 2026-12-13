@@ -4,6 +4,7 @@ import './style.css';
 import './proto.css';
 import './opening.css';
 import { createKit, smooth, lerp, clamp, damp } from './kit.js';
+import { path, blackout as dawnFromDark, makeLamps } from './blackout.js';
 import { makeWord, makeStage, makeStars, WHITE, TW, TEXT_W } from './opening-stage.js';
 
 const $ = (s) => document.querySelector(s), TAU = Math.PI * 2;
@@ -11,11 +12,8 @@ const [kit, word] = await Promise.all([createKit({ maxDpr: 1.25 }), makeWord()])
 const { uni, set, back, front } = makeStage(word), stars = makeStars(word, uni);
 
 // ---- 照明 ----
-const lamps = {}; kit.scene.children.forEach((o) => { if (o.isHemisphereLight) lamps.hemi = o; else if (o.isDirectionalLight) lamps[o.castShadow ? 'key' : 'rim'] = o; });
-const pl = new T.PointLight(0xffffff, 0, 0, 2), nl = new T.PointLight(0xff3a24, 0, 0, 2); kit.scene.add(pl, nl);   // nl：赤い針のまわりだけを照らす
-// k：いつもの照明の強さ（0 = 真っ黒なシルエット、1 = 今のトップと同じ）
-const light = (k) => { kit.scene.environmentIntensity = 1.8 * k; lamps.key.intensity = 0.6 * k; lamps.rim.intensity = 0.7 * k; lamps.hemi.intensity = 0.45 * k; };
-const lamp = (x, y, z, i) => { pl.position.set(x, y, z); pl.intensity = i; };
+const { light, lamp } = makeLamps(kit);
+const nl = new T.PointLight(0xff3a24, 0, 0, 2); kit.scene.add(nl);   // 赤い針のまわりだけを照らす
 
 // ---- 指・マウス ----
 const ptr = { x: 0, y: 0, tx: 0, ty: 0, w: 0, last: -9e9, down: false }, stage = $('.op-stage');
@@ -25,18 +23,10 @@ stage.addEventListener('pointerdown', (e) => { aim(e); ptr.down = true; });
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { ptr.down = false; });
 stage.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// 今のトップと同じ道すじ：本体の後ろから、広がりながら下がる
-const path = (p, a = 0, b = 0.72) => { const x = clamp((p - a) / (b - a)), e = 1 - (1 - x) ** 2; return { s: 0.3 + 0.7 * e, y: -0.25 * e }; };
 const STILL = { s: 1, y: -0.25 }, LOW = [0.42, 0.265, -0.1];   // 最後の構え（高さ・距離・画面上のずらし）
 
 // 2 番の流れ（11 番でも使う）
-const blackout = (c) => {
-  const { S } = c, on = S(0.03, 0.72), br = 1 + 0.06 * Math.sin(c.t * 1.4);
-  c.word = path(c.p, 0.12, 0.74);
-  set({ uL1: [0, lerp(0.03, c.word.y * 0.7, S(0.2, 0.7)), lerp(0.16, 1.5, on ** 1.6) * c.wide, lerp(0.16, 0.85, on ** 1.6)], uI1: 2.8 * S(0.03, 0.5) * br,
-    uBlur: 1.8 * (1 - S(0.3, 0.72)), uWrap: 1 - S(0.8, 1), uVeil: 0.06 * S(0.2, 0.6) * (1 - S(0.75, 0.97)), uEnd: S(0.74, 0.98) });
-  light(S(0.5, 0.95)); lamp(0, 0.004, -0.09, 0.05 * S(0.03, 0.3) * (1 - S(0.7, 0.95)));
-};
+const blackout = (c) => { const b = dawnFromDark(c.p, c.t, c.wide); c.word = b.word; set(b.u); light(b.light); lamp(...b.back); };
 
 // ---- 案：[名前, 説明, 暗く始まるか, 最初の案内, 動き] ----
 // c.S(a, b) はスクロールの a〜b で 0→1。c.f は触った位置（触っていないときは、ひとりでに動く）

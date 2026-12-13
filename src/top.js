@@ -69,16 +69,14 @@ export function initTop({ reduced }) {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mk.classList.contains('is-open')) { open(false); mb.focus(); } });
   addEventListener('pointerdown', (e) => { if (!mk.contains(e.target)) open(false); });
 
-  // ---- トップの文字：本体の後ろから広がる ----
-  const word = $('.top-word'), ease = gsap.parseEase('power2.out'); let heroP = 0;
-  const pin = $('.top-pin'); let lit = false;
-  const flash = (p) => { const on = p > 0.55; pin.style.setProperty('--d', clamp01((p - 0.04) / 0.36)); if (on === lit) return; lit = on; pin.classList.toggle('is-lit', on); };
-  const drawWord = (p) => {
-    heroP = p; flash(p); if (S) S.hero.p = p; const e = ease(clamp01(p / 0.75));
-    word.style.setProperty('--s', 0.3 + 0.7 * e); word.style.setProperty('--o', clamp01(p / 0.12));
-    word.style.setProperty('--ty', `calc(-50% + ${25 * e}vh)`); word.style.setProperty('--m', clamp01((p - 0.65) / 0.15));
+  // ---- トップ：光と本体は scenes.js が描く。ここでは文字の位置と、ヘッダーの白黒だけを合わせる ----
+  const top = $('#hero'), word = $('.top-word'), bar = $('#bar'); let heroP = reduced ? 1 : 0, dark = null;
+  const night = (on) => { if (on !== dark) { dark = on; bar.classList.toggle('on-black', on); $('meta[name="theme-color"]')?.setAttribute('content', on ? '#000000' : '#f5f5f7'); } };
+  const onHero = (p) => { heroP = p; if (S) S.hero.p = p; bar.classList.toggle('is-clear', p < 1); if (p >= 1) night(false); };
+  const drawHero = ({ p, word: w }) => {
+    word.style.setProperty('--s', w.s); word.style.setProperty('--ty', `calc(-50% - ${w.y * 100}svh)`); word.style.setProperty('--m', clamp01((p - 0.86) / 0.11));
+    top.style.setProperty('--cue', clamp01(1 - p / 0.05)); if (heroP < 1) night(p < 0.56);   // 画面の上まで光が届いたら、ヘッダーの文字を黒に
   };
-  // 文字が出そろったら後ろの光がつき、逆光で文字が浮かぶ（見た目は proto.css の「逆光」）
   let revealP = reduced ? 1 : 0;
   const drawReveal = (p) => {
     revealP = p; if (S) S.reveal.p = p;
@@ -87,7 +85,8 @@ export function initTop({ reduced }) {
   drawReveal(revealP);
   if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top 26px', end: () => `+=${innerHeight * 0.85}`, toggleClass: { targets: '#bar', className: 'on-black' } });
   if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top top', end: 'bottom bottom', onUpdate: (st) => drawReveal(st.progress), onRefresh: (st) => drawReveal(st.progress) });
-  if (!reduced) ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom bottom', onUpdate: (st) => drawWord(st.progress), onRefresh: (st) => drawWord(st.progress) });
+  if (!reduced) ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom bottom', onUpdate: (st) => onHero(st.progress), onRefresh: (st) => onHero(st.progress) });
+  else night(false);
 
   // ---- ハイライト：自動で次へ。点・再生ボタン・横スクロールで操作 ----
   const track = $('.hl-track'), cards = $$('.hl'), dotsBox = $('.hl-dots'), play = $('.hl-play');
@@ -135,5 +134,6 @@ export function initTop({ reduced }) {
   }));
   select('colors');
 
-  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; drawWord(heroP); drawReveal(revealP); }).catch((e) => console.error('[PLANETES] 3D failed', e));
+  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready'); })
+    .catch((e) => { console.error('[PLANETES] 3D failed', e); top.classList.add('is-flat'); night(false); ScrollTrigger.refresh(); });   // 3D が使えないときは、明るい画面に文字だけを出す
 }

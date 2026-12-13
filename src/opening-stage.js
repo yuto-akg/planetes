@@ -33,7 +33,7 @@ export async function makeWord() {
 
 // 座標は「画面の高さ = 1、中央が 0、上が +」
 const HEAD = /* glsl */`
-precision highp float; uniform vec2 uRes; uniform float uT, uAmb, uEnd, uInk, uBlur, uWrap, uI1, uI2, uLen, uVeil, uEmber; uniform int uMode;
+precision highp float; uniform vec2 uRes; uniform float uT, uAmb, uEnd, uInk, uBlur, uWrap, uI1, uI2, uLen, uVeil, uEmber, uFade; uniform int uMode;
 uniform vec4 uWord, uL1, uL2, uDot; uniform sampler2D uTex;
 float h12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h12(i), h12(i+vec2(1,0)), f.x), mix(h12(i+vec2(0,1)), h12(i+vec2(1,1)), f.x), f.y); }
@@ -74,7 +74,7 @@ void main(){
   c = mix(c, ${WHITE}, uEnd);
   vec3 col = vec3(c); col.b += .008 * smoothstep(.7, .95, c) * (1. - smoothstep(.97, 1., c));
   col = mix(col, min(col, vec3(${INK}, ${INK}, .122)), clamp(m * uInk, 0., 1.));
-  gl_FragColor = vec4(col + dither(), 1.);
+  gl_FragColor = vec4(col + dither(), 1.) * (1. - uFade);   // uFade：最後に透明になり、後ろの本物の文字へ渡す
 }`;
 // 手前にかぶさる光：本体の縁までにじむ白い光と、赤い針の光
 const FRONT = /* glsl */`
@@ -89,8 +89,8 @@ const ADD = { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFact
 
 export function makeStage(word) {
   const v4 = () => ({ value: new T.Vector4() }), f = () => ({ value: 0 });
-  const uni = { uRes: { value: new T.Vector2(1, 1) }, uTex: { value: word.tex }, uWord: v4(), uL1: v4(), uL2: v4(), uDot: v4() };
-  for (const k of ['uT', 'uMode', 'uAmb', 'uEnd', 'uInk', 'uBlur', 'uWrap', 'uI1', 'uI2', 'uLen', 'uVeil', 'uEmber']) uni[k] = f();
+  const uni = { uRes: { value: new T.Vector2(1, 1) }, uTex: { value: word.tex }, uWord: v4(), uL1: v4(), uL2: v4(), uDot: { value: new T.Vector4(0, 0, 1, 0) } };
+  for (const k of ['uT', 'uMode', 'uAmb', 'uEnd', 'uInk', 'uBlur', 'uWrap', 'uI1', 'uI2', 'uLen', 'uVeil', 'uEmber', 'uFade']) uni[k] = f();
   const quad = (fs, order, o) => {
     const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: HEAD + fs, uniforms: uni, depthTest: false, depthWrite: false, toneMapped: false, ...o }));
     m.frustumCulled = false; m.renderOrder = order; return m;
