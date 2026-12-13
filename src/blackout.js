@@ -3,11 +3,11 @@
 import { smooth, lerp, clamp } from './kit.js';
 
 // 文字の道すじ：本体の後ろから、広がりながら下がる
-export const path = (p, a = 0, b = 0.72) => { const x = clamp((p - a) / (b - a)), e = 1 - (1 - x) ** 2; return { s: 0.3 + 0.7 * e, y: -0.25 * e }; };
+export const path = (p, a = 0, b = 0.72, low = -0.25) => { const x = clamp((p - a) / (b - a)), e = 1 - (1 - x) ** 2; return { s: 0.3 + 0.7 * e, y: low * e }; };
 
-// wide：画面の横長さに合わせた光の幅
-export function blackout(p, t, wide) {
-  const S = (a, b) => smooth(a, b, p), on = S(0.03, 0.72), breath = 1 + 0.06 * Math.sin(t * 1.4), word = path(p, 0.12, 0.74);
+// wide：画面の横長さに合わせた光の幅　low：文字が最後に止まる高さ
+export function blackout(p, t, wide, low) {
+  const S = (a, b) => smooth(a, b, p), on = S(0.03, 0.72), breath = 1 + 0.06 * Math.sin(t * 1.4), word = path(p, 0.12, 0.74, low);
   return {
     word,
     u: {

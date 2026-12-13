@@ -13,23 +13,40 @@ export async function initScenes({ reduced }) {
   // ---- トップ：真っ暗な中で、本体の後ろから光が広がり、輪郭と文字が現れる ----
   const hero = { p: reduced ? 1 : 0, P: null, onDraw: null };
   const { uni, set, back, front } = makeStage(word), wordEl = $('.top-word'), pin = $('.top-pin');
+  // 最後の構え：本体・文字・Mark 1 を縦に積み、どの画面の形でも重ならないようにする（画面が変わったときだけ計算）
+  const V3 = kit.THREE.Vector3, tmp = new V3(), endTilt = new kit.THREE.Euler(0.1, 0, -0.12), fit = { key: '', d: 0.265, y: -0.1, word: -0.25 };
+  function fitHero(v) {
+    const W = pin.clientWidth, H = pin.clientHeight, tw = wordEl.offsetWidth, key = `${W},${H},${tw}`; if (key === fit.key) return; fit.key = key;
+    const span = (d) => {   // 本体が 1 回転するあいだの、画面上の上端と下端（高さ = 1、中央 = 0）
+      v.look(0, 0.42, d, { minAspect: 1.05 }); v.camera.updateMatrixWorld(); v.camera.updateProjectionMatrix(); let lo = 9, hi = -9;
+      for (let i = 0; i < 24; i++) for (const y of v.ys) { tmp.set(Math.cos(i / 24 * TAU) * v.r, y, Math.sin(i / 24 * TAU) * v.r).applyEuler(endTilt).project(v.camera); lo = Math.min(lo, tmp.y / 2); hi = Math.max(hi, tmp.y / 2); }
+      return [lo, hi];
+    };
+    const cap = word.cap * tw / H, half = wordEl.offsetHeight / 2 / H, mark = (18 + wordEl.lastElementChild.offsetHeight) / H, gap = Math.min(0.045, 24 / H + 0.01), room = 1 - 56 / H - 28 / H;
+    const rest = gap + cap / 2 + half + mark; let d = 0.265, [lo, hi] = span(d);
+    for (let i = 0; i < 4 && hi - lo > room - rest; i++) { d *= (hi - lo) / (room - rest); [lo, hi] = span(d); }
+    const top = 0.5 - 56 / H - (room - rest - (hi - lo)) / 2;
+    fit.d = d; fit.y = hi - top; fit.word = top - (hi - lo) - gap - cap / 2;
+  }
   const heroView = kit.addView({
     canvas: $('#gl-hero'),
     init(v) {
       v.u = kit.makeUnit(); v.tilt = new kit.THREE.Group(); v.tilt.add(v.u.root); v.group.add(back, front, v.tilt);
       v.needle = v.u.movers.Dial.children[0].children.at(-1);
+      v.u.root.updateMatrixWorld(true); v.r = 0; v.ys = [9, -9];   // 本体の太さと高さ
+      v.u.root.traverse((o) => { const q = o.geometry?.attributes.position; if (q) for (let i = 0; i < q.count; i++) { tmp.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld); v.r = Math.max(v.r, Math.hypot(tmp.x, tmp.z)); v.ys[0] = Math.min(v.ys[0], tmp.y); v.ys[1] = Math.max(v.ys[1], tmp.y); } });
     },
     update(v, t, dt) {
-      const to = clamp(hero.p / 0.94);   // 最後の 6% は止めて見せる
+      const to = hero.p; fitHero(v);
       hero.P = hero.P === null || reduced ? to : damp(hero.P, to, 4.2, dt); if (Math.abs(hero.P - to) < 0.001) hero.P = to;
-      const p = hero.P, w = v.canvas.width, h = v.canvas.height, asp = w / h, e = smooth(0, 0.8, p), b = blackout(p, t, clamp(asp / 1.6, 0.45, 1.1));
+      const p = hero.P, w = v.canvas.width, h = v.canvas.height, asp = w / h, e = smooth(0, 0.8, p), b = blackout(p, t, clamp(asp / 1.6, 0.45, 1.1), fit.word);
       const fade = smooth(0.95, 1, p); back.visible = fade < 1; front.visible = b.u.uVeil > 0;
       set({ ...b.u, uRes: [w, h], uT: t % 100, uInk: 1, uFade: fade, uWord: [0, b.word.y, wordEl.offsetWidth / pin.clientHeight * TW / TEXT_W * b.word.s, 0] });
       light(b.light); lamp(...b.back); v.needle.material.emissiveIntensity = 0.12 * b.light;
       const a = reduced ? 0.6 : t * 0.55;
       v.tilt.rotation.set(0.1, 0, lerp(-0.2, -0.12, e)); v.tilt.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.0015;
       v.u.root.rotation.y = a; v.u.setHeading(-a + (reduced ? 0 : Math.sin(t * 0.5) * 0.5));
-      v.look(0, lerp(0.5, 0.42, e), lerp(0.28, 0.265, e), { y: lerp(0.01, -0.1, e), minAspect: 1.05 });
+      v.look(0, lerp(0.5, 0.42, e), lerp(0.28, fit.d, e), { y: lerp(0.01, fit.y, e), minAspect: 1.05 });
       hero.onDraw?.({ p, word: b.word });
     },
   });

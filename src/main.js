@@ -9,8 +9,13 @@ gsap.registerPlugin(ScrollTrigger);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- smooth scroll ----------
+let holdTop = null;   // top.js が用意する
 if (!reduced) {
-  const lenis = new Lenis({ lerp: 0.11 });
+  const lenis = new Lenis({ lerp: 0.11, virtualScroll: (d) => {
+    if (!holdTop || !d.event.type.includes('wheel') || d.event.ctrlKey || Math.abs(d.deltaX) >= Math.abs(d.deltaY)) return true;
+    const y = holdTop(lenis.targetScroll, d.deltaY); if (y > 0 || d.deltaY <= 0) { d.deltaY = y; return true; }
+    if (d.event.cancelable) d.event.preventDefault(); return false;
+  } });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
@@ -36,7 +41,7 @@ document.querySelectorAll('[data-reveal-words]').forEach((el) => {
 });
 
 // ---------- ヘッダー・トップ・ハイライト・closer look（簡易版） ----------
-initTop({ reduced });
+({ holdTop } = initTop({ reduced }));
 
 // nav highlight
 document.querySelectorAll('.bar-nav > a').forEach((a) => {

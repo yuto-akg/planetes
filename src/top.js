@@ -70,12 +70,23 @@ export function initTop({ reduced }) {
   addEventListener('pointerdown', (e) => { if (!mk.contains(e.target)) open(false); });
 
   // ---- トップ：光と本体は scenes.js が描く。ここでは文字の位置と、ヘッダーの白黒だけを合わせる ----
-  const top = $('#hero'), word = $('.top-word'), bar = $('#bar'); let heroP = reduced ? 1 : 0, dark = null;
+  const top = $('#hero'), word = $('.top-word'), bar = $('#bar'); let heroP = reduced ? 1 : 0, dark = null, heldAt = 0, litAt = 0;
   const night = (on) => { if (on !== dark) { dark = on; bar.classList.toggle('on-black', on); $('meta[name="theme-color"]')?.setAttribute('content', on ? '#000000' : '#f5f5f7'); } };
-  const onHero = (p) => { heroP = p; if (S) S.hero.p = p; bar.classList.toggle('is-clear', p < 1); if (p >= 1) night(false); };
+  const LIT = 2.256 / 3.6;   // トップの長さ 360svh のうち、光が明けるまでの分。残りは明けた画面のまま止まる
+  const onHero = (p) => { heroP = p; if (S) S.hero.p = clamp01(p / LIT); bar.classList.toggle('is-clear', p < 1); if (p >= 1) night(false); };
   const drawHero = ({ p, word: w }) => {
+    litAt = p > 0.97 ? litAt || performance.now() : 0;
     word.style.setProperty('--s', w.s); word.style.setProperty('--ty', `calc(-50% - ${w.y * 100}svh)`); word.style.setProperty('--m', clamp01((p - 0.86) / 0.11));
     top.style.setProperty('--cue', clamp01(1 - p / 0.05)); if (heroP < 1) night(p < 0.56);   // 画面の上まで光が届いたら、ヘッダーの文字を黒に
+  };
+  // 勢いよくスクロールしても、明けた画面を一度見せてから次へ進める（ホイール・トラックパッド）。
+  // 光が明けきって 0.9 秒たつか、止めてから 2.5 秒たったら通す
+  const holdTop = (target, delta) => {
+    const end = top.offsetTop + top.offsetHeight - innerHeight, now = performance.now();
+    if (!S || reduced || delta <= 0 || target > end + 1) return delta;
+    if (target + delta < end) { heldAt = 0; return delta; }
+    heldAt ||= now;
+    return (litAt && now - litAt > 900) || now - heldAt > 2500 ? delta : Math.max(0, end - target);
   };
   let revealP = reduced ? 1 : 0;
   const drawReveal = (p) => {
@@ -136,4 +147,5 @@ export function initTop({ reduced }) {
 
   loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready'); })
     .catch((e) => { console.error('[PLANETES] 3D failed', e); top.classList.add('is-flat'); night(false); ScrollTrigger.refresh(); });   // 3D が使えないときは、明るい画面に文字だけを出す
+  return { holdTop };
 }
