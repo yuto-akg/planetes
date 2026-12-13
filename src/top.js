@@ -145,7 +145,8 @@ export function initTop({ reduced }) {
   }));
   select('colors');
 
-  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready'); })
+  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready');
+    if (import.meta.env.DEV && new URLSearchParams(location.search).has('size')) import('./tune.js').then((m) => m.tuneWord(word, top)); })
     .catch((e) => { console.error('[PLANETES] 3D failed', e); top.classList.add('is-flat'); night(false); ScrollTrigger.refresh(); });   // 3D が使えないときは、明るい画面に文字だけを出す
   return { holdTop };
 }
