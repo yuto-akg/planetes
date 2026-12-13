@@ -12,10 +12,10 @@ const { uni, set, back, front } = makeStage(word), stars = makeStars(word, uni);
 
 // ---- 照明 ----
 const lamps = {}; kit.scene.children.forEach((o) => { if (o.isHemisphereLight) lamps.hemi = o; else if (o.isDirectionalLight) lamps[o.castShadow ? 'key' : 'rim'] = o; });
-const pl = new T.PointLight(0xffffff, 0, 0, 2); kit.scene.add(pl);
+const pl = new T.PointLight(0xffffff, 0, 0, 2), nl = new T.PointLight(0xff3a24, 0, 0, 2); kit.scene.add(pl, nl);   // nl：赤い針のまわりだけを照らす
 // k：いつもの照明の強さ（0 = 真っ黒なシルエット、1 = 今のトップと同じ）
 const light = (k) => { kit.scene.environmentIntensity = 1.8 * k; lamps.key.intensity = 0.6 * k; lamps.rim.intensity = 0.7 * k; lamps.hemi.intensity = 0.45 * k; };
-const lamp = (x, y, z, i, c = 0xffffff) => { pl.position.set(x, y, z); pl.intensity = i; pl.color.set(c); };
+const lamp = (x, y, z, i) => { pl.position.set(x, y, z); pl.intensity = i; };
 
 // ---- 指・マウス ----
 const ptr = { x: 0, y: 0, tx: 0, ty: 0, w: 0, last: -9e9, down: false }, stage = $('.op-stage');
@@ -29,6 +29,15 @@ stage.addEventListener('contextmenu', (e) => e.preventDefault());
 const path = (p, a = 0, b = 0.72) => { const x = clamp((p - a) / (b - a)), e = 1 - (1 - x) ** 2; return { s: 0.3 + 0.7 * e, y: -0.25 * e }; };
 const STILL = { s: 1, y: -0.25 }, LOW = [0.42, 0.265, -0.1];   // 最後の構え（高さ・距離・画面上のずらし）
 
+// 2 番の流れ（11 番でも使う）
+const blackout = (c) => {
+  const { S } = c, on = S(0.03, 0.72), br = 1 + 0.06 * Math.sin(c.t * 1.4);
+  c.word = path(c.p, 0.12, 0.74);
+  set({ uL1: [0, lerp(0.03, c.word.y * 0.7, S(0.2, 0.7)), lerp(0.16, 1.5, on ** 1.6) * c.wide, lerp(0.16, 0.85, on ** 1.6)], uI1: 2.8 * S(0.03, 0.5) * br,
+    uBlur: 1.8 * (1 - S(0.3, 0.72)), uWrap: 1 - S(0.8, 1), uVeil: 0.06 * S(0.2, 0.6) * (1 - S(0.75, 0.97)), uEnd: S(0.74, 0.98) });
+  light(S(0.5, 0.95)); lamp(0, 0.004, -0.09, 0.05 * S(0.03, 0.3) * (1 - S(0.7, 0.95)));
+};
+
 // ---- 案：[名前, 説明, 暗く始まるか, 最初の案内, 動き] ----
 // c.S(a, b) はスクロールの a〜b で 0→1。c.f は触った位置（触っていないときは、ひとりでに動く）
 const IDEAS = {
@@ -39,13 +48,7 @@ const IDEAS = {
       uL1: [0, c.word.y, lerp(0.35, 1.25, on) * c.wide, lerp(0.12, 0.5, on)], uI1: 2.2 * on, uWrap: on * (1 - S(0.86, 1)), uVeil: 0.08 * on * (1 - S(0.84, 1)), uEnd: S(0.86, 1) });
     c.shadow = 0.3 * (1 - S(0.1, 0.4)); light(1);
   }],
-  blackout: ['真っ暗から', '何も見えない黒。本体の後ろで光がぼわーっと広がり、輪郭、文字の順に現れる。', 1, 'スクロールで、光がともる', (c) => {
-    const { S } = c, on = S(0.03, 0.72), br = 1 + 0.06 * Math.sin(c.t * 1.4);
-    c.word = path(c.p, 0.12, 0.74);
-    set({ uL1: [0, lerp(0.03, c.word.y * 0.7, S(0.2, 0.7)), lerp(0.16, 1.5, on ** 1.6) * c.wide, lerp(0.16, 0.85, on ** 1.6)], uI1: 2.8 * S(0.03, 0.5) * br,
-      uBlur: 1.8 * (1 - S(0.3, 0.72)), uWrap: 1 - S(0.8, 1), uVeil: 0.06 * S(0.2, 0.6) * (1 - S(0.75, 0.97)), uEnd: S(0.74, 0.98) });
-    light(S(0.5, 0.95)); lamp(0, 0.004, -0.09, 0.05 * S(0.03, 0.3) * (1 - S(0.7, 0.95)));
-  }],
+  blackout: ['真っ暗から', '何も見えない黒。本体の後ろで光がぼわーっと広がり、輪郭、文字の順に現れる。', 1, 'スクロールで、光がともる', blackout],
   eclipse: ['日食', '真上から見た本体が、黒い太陽になる。ふちからあふれた光が、文字を照らす。', 1, 'スクロール。ふちの光は、指やマウスについてくる', (c) => {
     const { S } = c, turn = S(0.46, 0.82), spill = S(0.36, 0.84), a = Math.atan2(c.f.y - 0.02, c.f.x), R = 0.262 * c.fit;
     const ex = Math.cos(a) * R * 0.98, ey = Math.sin(a) * R * 0.98;
@@ -104,6 +107,11 @@ const IDEAS = {
     set({ uL1: [0, lerp(0.02, -0.17, g), lerp(0.2, 1.5, g * g) * c.wide, lerp(0.2, 0.85, g * g)], uI1: 0.1 + 0.1 * br + 2.7 * g, uBlur: 1.8 * (1 - S(0.35, 0.8)), uWrap: 1 - S(0.86, 1), uVeil: 0.08 * g * (1 - S(0.82, 0.98)), uEnd: S(0.8, 0.98) });
     light(S(0.6, 0.97)); lamp(0, 0.002, -0.09, (0.015 + 0.015 * br + 0.05 * g) * (1 - S(0.8, 0.97)));
   }],
+  ember: ['真っ暗から＋赤い針', '真っ暗な中で、赤い針だけがほのかに光って漂う。後ろから光が明けるにつれて、いつもの針の色に馴染んでいく。', 1, 'スクロールで、光が明けていく', (c) => {
+    const { S } = c;
+    blackout(c);   // 光・文字・カメラ・本体の動きは 2 番のまま
+    c.red = (0.42 + 0.05 * Math.sin(c.t * 1.3)) * (1 - S(0.22, 0.82)); c.halo = 0.042;
+  }],
 };
 
 // ---- 場面 ----
@@ -123,8 +131,8 @@ const view = kit.addView({
     ptr.w = damp(ptr.w, performance.now() - ptr.last < 3500 ? 1 : 0, 2.5, dt); ptr.x = damp(ptr.x, ptr.tx, 9, dt); ptr.y = damp(ptr.y, ptr.ty, 9, dt);
     const ax = Math.min(0.5, asp * 0.34), f = { x: lerp(Math.sin(t * 0.63) * ax, ptr.x, ptr.w), y: lerp(-0.12 + Math.sin(t * 0.97 + 1) * 0.2, ptr.y, ptr.w) };
     const ww = wordEl.offsetWidth / vh * TW / TEXT_W;
-    const c = Object.assign(st, { p, t, dt, asp, ww, f, fit: Math.min(1, asp / 1.05), wide: clamp(asp / 1.6, 0.45, 1.1), S: (a, b) => smooth(a, b, p), view: null, word: STILL, shadow: 0, stars: null, red: 0, head: null, flat: 0, hy: 0, nudge: [0, 0] });
-    set({ uRes: [w, h], uT: t, uMode: 0, uAmb: 0, uEnd: 0, uInk: 1, uBlur: 0, uWrap: 0, uI1: 0, uI2: 0, uLen: 0, uVeil: 0, uDot: [0, 0, 0.05, 0] }); lamp(0, 0, 0.2, 0);
+    const c = Object.assign(st, { p, t, dt, asp, ww, f, fit: Math.min(1, asp / 1.05), wide: clamp(asp / 1.6, 0.45, 1.1), S: (a, b) => smooth(a, b, p), view: null, word: STILL, shadow: 0, stars: null, red: 0, halo: 0.055, head: null, flat: 0, hy: 0, nudge: [0, 0] });
+    set({ uRes: [w, h], uT: t, uMode: 0, uAmb: 0, uEnd: 0, uInk: 1, uBlur: 0, uWrap: 0, uI1: 0, uI2: 0, uLen: 0, uVeil: 0, uDot: [0, 0, 0.05, 0] }); lamp(0, 0, 0.2, 0); nl.intensity = 0;
     IDEAS[id][4](c);
     const q = c.q ?? p, e = smooth(0, 0.8, q);
     // 文字と「Mark 1」
@@ -140,8 +148,8 @@ const view = kit.addView({
     v.needle.material.emissiveIntensity = lerp(0.12 * clamp(kit.scene.environmentIntensity / 1.8), 2.6, c.red);
     if (c.red > 0.002) {
       v.camera.updateProjectionMatrix(); v.camera.updateMatrixWorld(); v.group.updateMatrixWorld(true); needleAt.set(0, 0.0012, -0.0243).applyMatrix4(v.needle.matrixWorld);
-      lamp(needleAt.x, needleAt.y + 0.012, needleAt.z, 0.0009 * c.red, 0xff3a24); needleAt.project(v.camera);
-      uni.uDot.value.set(needleAt.x * asp / 2, needleAt.y / 2, 0.055 * (1 + 0.06 * Math.sin(t * 2.4)), 0.9 * c.red);
+      nl.position.set(needleAt.x, needleAt.y + 0.012, needleAt.z); nl.intensity = 0.0009 * c.red; needleAt.project(v.camera);
+      uni.uDot.value.set(needleAt.x * asp / 2, needleAt.y / 2, c.halo * (1 + 0.06 * Math.sin(t * 2.4)), 0.9 * c.red);
     }
     stars.visible = !!c.stars; if (c.stars) { const u = stars.userData.u; u.uG.value = clamp(c.stars[0]); u.uA.value = c.stars[1]; u.uPtr.value.set(ptr.x, ptr.y, ptr.w); }
     document.body.classList.toggle('is-night', !!IDEAS[id][2] && uni.uEnd.value < 0.35 && !(id === 'dawn' && uni.uI2.value > 0.7)); hint.classList.toggle('is-on', q < 0.05 && !auto);
