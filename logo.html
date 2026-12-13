@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>PLANETES — ロゴの見比べ</title>
+<script type="module" src="/src/logo.js"></script>
+<style>
+  body { margin: 0; background: #f5f5f7; color: #1d1d1f; font: 400 15px/1.7 'Zen Kaku Gothic New', 'Yu Gothic UI', sans-serif; }
+  main { width: min(1180px, 100% - 40px); margin: 0 auto; padding: 36px 0 80px; }
+  h1 { font-size: 20px; margin: 0 0 34px; }
+  section { margin-bottom: 56px; }
+  h2 { font-size: 18px; margin: 0; } section > p { margin: 2px 0 14px; color: #56565b; } a { color: #0066cc; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .face { border-radius: 20px; padding: clamp(40px, 7vw, 88px) 12px; display: grid; place-items: center; background: #fff; }
+  .night { background: #000; color: #f5f5f7; }
+  .small { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 22px 44px; background: #fff; border-radius: 20px; padding: 22px 28px; }
+  .logo { font: 600 var(--fs, 92px)/1 'Instrument Sans Variable', sans-serif; letter-spacing: -.02em; white-space: nowrap; font-size: var(--fs, clamp(34px, 7.6vw, 92px)); }
+  .logo .a { width: .733em; height: .72em; margin: 0 -.02em 0 -.007em; fill: currentColor; overflow: visible; vertical-align: baseline; }
+  .tri { fill: #ff5145; } .night .tri { filter: drop-shadow(0 0 .06px rgba(255, 60, 40, .55)); }
+  .mark { width: 56px; height: 56px; border-radius: 13px; display: grid; place-items: center; background: #1d1d1f; color: #fff; } .mark .a { width: 38px; height: 37px; fill: currentColor; overflow: visible; }
+  @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } .logo { font-size: var(--fs, 13vw); } }
+</style>
+</head>
+<body><main><h1>ロゴの見比べ（A の赤い三角）</h1><div id="rows"></div></main></body>
+</html>

@@ -38,6 +38,15 @@ const blackout = (c) => {
   light(S(0.5, 0.95)); lamp(0, 0.004, -0.09, 0.05 * S(0.03, 0.3) * (1 - S(0.7, 0.95)));
 };
 
+// 11 番：2 番の流れに、暗い赤の針を足す
+const ember = (c) => { blackout(c); c.red = (0.1 + 0.015 * Math.sin(c.t * 1.3)) * (1 - c.S(0.3, 0.85)); c.halo = 0.036; };
+// 12・13 番：11 番＋ A の赤い三角。A の三角が本体に隠れないよう、本体を少し上へ、文字を少し下へ
+const emberA = (c) => {
+  ember(c); const { S } = c, e = S(0, 0.8), w = path(c.p, 0.12, 0.74); w.y *= 1.16; c.word = w;
+  c.view = [lerp(0.5, 0.42, e), lerp(0.28, 0.275, e), lerp(0.01, -0.165, e)];
+  const on = S(0.24, 0.62), peak = on * (1 - S(0.74, 0.98)); set({ uTri: on * lerp(0.62, 1, S(0.55, 0.9)), uTriG: 0.16 * peak });
+};
+
 // ---- 案：[名前, 説明, 暗く始まるか, 最初の案内, 動き] ----
 // c.S(a, b) はスクロールの a〜b で 0→1。c.f は触った位置（触っていないときは、ひとりでに動く）
 const IDEAS = {
@@ -108,10 +117,10 @@ const IDEAS = {
     light(S(0.6, 0.97)); lamp(0, 0.002, -0.09, (0.015 + 0.015 * br + 0.05 * g) * (1 - S(0.8, 0.97)));
   }],
   ember: ['真っ暗から＋赤い針', '真っ暗な中で、赤い針だけがほのかに光って漂う。後ろから光が明けるにつれて、いつもの針の色に馴染んでいく。', 1, 'スクロールで、光が明けていく', (c) => {
-    const { S } = c;
-    blackout(c);   // 光・文字・カメラ・本体の動きは 2 番のまま
-    c.red = (0.42 + 0.05 * Math.sin(c.t * 1.3)) * (1 - S(0.22, 0.82)); c.halo = 0.042;
+    ember(c);
   }],
+  'ember-a': ['赤い A（中を赤く）', '11 番の続き。文字が現れると、A の中の三角形が針と同じ赤に灯る。', 1, 'スクロールで、光が明けていく', (c) => emberA(c), 'fill'],
+  'ember-v': ['赤い A（横棒なし）', 'A の横棒をなくして、代わりに赤い三角を置く。コンパスの針そのものに見える形。', 1, 'スクロールで、光が明けていく', (c) => emberA(c), 'open'],
 };
 
 // ---- 場面 ----
@@ -132,7 +141,7 @@ const view = kit.addView({
     const ax = Math.min(0.5, asp * 0.34), f = { x: lerp(Math.sin(t * 0.63) * ax, ptr.x, ptr.w), y: lerp(-0.12 + Math.sin(t * 0.97 + 1) * 0.2, ptr.y, ptr.w) };
     const ww = wordEl.offsetWidth / vh * TW / TEXT_W;
     const c = Object.assign(st, { p, t, dt, asp, ww, f, fit: Math.min(1, asp / 1.05), wide: clamp(asp / 1.6, 0.45, 1.1), S: (a, b) => smooth(a, b, p), view: null, word: STILL, shadow: 0, stars: null, red: 0, halo: 0.055, head: null, flat: 0, hy: 0, nudge: [0, 0] });
-    set({ uRes: [w, h], uT: t, uMode: 0, uAmb: 0, uEnd: 0, uInk: 1, uBlur: 0, uWrap: 0, uI1: 0, uI2: 0, uLen: 0, uVeil: 0, uDot: [0, 0, 0.05, 0] }); lamp(0, 0, 0.2, 0); nl.intensity = 0;
+    set({ uRes: [w, h], uT: t, uMode: 0, uAmb: 0, uEnd: 0, uInk: 1, uBlur: 0, uWrap: 0, uI1: 0, uI2: 0, uLen: 0, uVeil: 0, uTri: 0, uTriG: 0, uDot: [0, 0, 0.05, 0] }); lamp(0, 0, 0.2, 0); nl.intensity = 0;
     IDEAS[id][4](c);
     const q = c.q ?? p, e = smooth(0, 0.8, q);
     // 文字と「Mark 1」
@@ -157,10 +166,16 @@ const view = kit.addView({
 });
 
 // ---- 操作 ----
+// A の形が違う案は、文字の絵を差し替える
+const words = { plain: word };
+async function useWord(style = 'plain') {
+  const w = words[style] ??= await makeWord(style); if ((IDEAS[id][5] ?? 'plain') !== style) return;
+  uni.uTex.value = w.tex; if (w.tri) { uni.uTA.value.set(...w.tri[0]); uni.uTB.value.set(...w.tri[2]); }
+}
 const reset = () => { st = {}; P = 0; scrollTo(0, 0); };
 const stop = () => { auto = null; $('#play').textContent = '自動で再生'; };
 function show(k, push = true) {
-  id = IDEAS[k] ? k : KEYS[0]; stop(); reset(); ptr.last = -9e9; view.t = 0;
+  id = IDEAS[k] ? k : KEYS[0]; stop(); reset(); useWord(IDEAS[id][5]); ptr.last = -9e9; view.t = 0;
   $('#name').textContent = `${KEYS.indexOf(id) + 1}. ${IDEAS[id][0]}`; $('#desc').textContent = IDEAS[id][1]; hint.textContent = IDEAS[id][3];
   const list = $('#list'); list.querySelectorAll('button').forEach((b) => { const on = b.dataset.id === id; b.setAttribute('aria-pressed', String(on)); if (on) list.scrollTo({ left: b.offsetLeft - (list.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); });
   if (push) history.replaceState(null, '', '#' + id);
