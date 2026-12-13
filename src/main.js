@@ -4,6 +4,7 @@ import './proto.css';
 import './sections.css';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { smoothScroll, revealWords } from './flow.js';
+import { playInView } from './clips.js';
 import { initTop } from './top.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -11,6 +12,7 @@ let holdTop = null;   // top.js が用意する
 smoothScroll({ reduced, hold: (...a) => (holdTop ? holdTop(...a) : a[1]) });
 ({ holdTop } = initTop({ reduced }));   // ヘッダーと 3D の場面
 revealWords({ reduced });
+playInView({ reduced });
 
 // ヘッダーの今いる場所
 document.querySelectorAll('.bar-nav > a[href^="#"]').forEach((a) => {

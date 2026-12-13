@@ -1,7 +1,7 @@
 /* Mark 1：方向だけ・本物の針のあとに続く場面 */
 .mod { padding: 14svh var(--gut) 6svh; max-width: calc(var(--max) + 2 * var(--gut)); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(20px, 4vw, 64px); align-items: center; }
-.mod h2, .gear h2, .more h2 { margin: 0; font: 700 clamp(27px, 3.4vw, 50px)/1.35 var(--ja); letter-spacing: -.01em; }
-html[lang="en"] :is(.mod, .gear, .more) h2 { font-family: var(--latin); font-weight: 600; line-height: 1.08; letter-spacing: -.025em; }
+.mod h2, .gear h2, .more h2, .real h2 { margin: 0; font: 700 clamp(27px, 3.4vw, 50px)/1.35 var(--ja); letter-spacing: -.01em; }
+html[lang="en"] :is(.mod, .gear, .more, .real) h2 { font-family: var(--latin); font-weight: 600; line-height: 1.08; letter-spacing: -.025em; }
 .mod p { margin-top: 24px; color: var(--sub); max-width: 27em; }
 .mod canvas { height: min(720px, 82svh); }
 
@@ -16,13 +16,16 @@ html[lang="en"] :is(.mod, .gear, .more) h2 { font-family: var(--latin); font-wei
 .gear-end { position: absolute; left: 0; right: 0; bottom: 5svh; text-align: center; font-weight: 700; font-size: clamp(18px, 1.8vw, 24px); opacity: 0; transition: opacity .6s; z-index: 1; } .is-done .gear-end { opacity: 1; }
 .gear-more { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; } .gear-more > p { grid-column: 1 / -1; justify-self: center; max-width: 36em; margin: 0 0 36px; text-align: center; color: var(--sub); }
 
+.real { padding: 16svh 0 4svh; display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(28px, 5vw, 80px); align-items: center; }
+.real video { display: block; width: 100%; height: auto; border-radius: var(--r); } .real h2 { word-break: auto-phrase; } .real p { margin: 20px 0 26px; color: var(--sub); } .real a { font-weight: 700; text-underline-offset: 5px; }
+
 .more { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 10svh 0 0; }
 .more-card { display: block; overflow: hidden; text-decoration: none; padding: clamp(28px, 3.4vw, 48px) 0 0; text-align: center; }
 .more-card h2 { font-size: clamp(24px, 2.7vw, 38px); padding: 0 20px; } .more-card p { color: var(--sub); margin: 8px 20px 28px; }
 .more-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .6s cubic-bezier(.2, .7, .2, 1); } .more-card:hover img { transform: scale(1.03); }
 @media (min-width: 761px) { .gear h2 br { display: none; } }
 @media (max-width: 760px) {
-  .mod { grid-template-columns: 1fr; padding-top: 10svh; } .mod canvas { height: 56svh; } .more { grid-template-columns: 1fr; }
+  .mod { grid-template-columns: 1fr; padding-top: 10svh; } .mod canvas { height: 56svh; } .more, .real { grid-template-columns: 1fr; }
   .gear-more { grid-template-columns: 1fr 1fr; } .gear-num { width: 50%; bottom: 15svh; } .gear-num.is-servo { left: 0; } .gear-num.is-dial { right: 0; } .gear-more .specs > div { grid-column: span 1; padding: 22px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .gear-run { height: 100svh; } .gear-end { opacity: 1; } }

@@ -36,3 +36,4 @@ figure { margin: 0; } figure img { width: 100%; height: auto; border-radius: 18p
 .t-case { fill: #1d1d1f; } .t-nose { fill: #1d1d1f; } .t-ticks { stroke: #77777d; stroke-width: 2.5; stroke-linecap: round; } .t-needle, .t-goal { fill: var(--needle); }
 .next { text-align: center; padding-bottom: 20svh; } .next > p { margin-inline: auto; } .research { margin-bottom: 8svh; }
 @media (max-width: 860px) { .line-grid, .duo, .why { grid-template-columns: 1fr; } .posters > div { grid-template-columns: 1fr; } .line-none { display: none; } .octa > div { gap: 8px; } figure img { border-radius: 12px; } .octa figcaption { font-size: 12px; } }
+.to-gallery { display: inline-block; margin-top: 14px; font-weight: 700; text-underline-offset: 5px; }

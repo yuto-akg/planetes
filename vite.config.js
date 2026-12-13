@@ -14,7 +14,7 @@ export default defineConfig({
   plugins: [bar],
   build: {
     target: 'es2022',
-    rollupOptions: { input: { planetes: 'index.html', mark1: 'mark1.html', mark0: 'mark0.html', lab: 'lab.html', opening: 'opening.html' } },
+    rollupOptions: { input: { planetes: 'index.html', mark1: 'mark1.html', mark0: 'mark0.html', gallery: 'gallery.html', lab: 'lab.html', opening: 'opening.html' } },
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 900,
   },
