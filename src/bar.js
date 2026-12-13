@@ -12,6 +12,7 @@ export function initBar({ reduced }) {
   langs.forEach((b) => b.addEventListener('click', () => {
     document.documentElement.lang = b.dataset.lang; press(langs, b); try { sessionStorage.setItem('lang', b.dataset.lang); } catch {}
     $$('[data-en]').forEach((el) => { el.innerHTML = b.dataset.lang === 'en' ? el.dataset.en : el.dataset.ja; });
+    document.dispatchEvent(new Event('langchange'));   // 文字を組み直す場面へ知らせる
   }));
   let saved; try { saved = sessionStorage.getItem('lang'); } catch {}   // ページを移っても言語を保つ
   if (saved === 'en') langs.find((b) => b.dataset.lang === 'en')?.click();

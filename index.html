@@ -3,18 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- 限定公開中：検索エンジンに載せない。正式公開時に外す -->
+<!-- 限定公開中：検索エンジンに載せない。正式公開時にこの行と public/robots.txt を外す -->
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>PLANETES</title>
-<meta name="description" content="PLANETES のページ。">
+<meta name="description" content="目的地は教える。道は教えない。実物の針で方向だけを示すコンパス、PLANETES のこれまでとこれから。">
 <meta name="theme-color" content="#f5f5f7">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <script type="module" src="/src/planetes.js"></script>
 </head>
 <body>
-<!-- bar:sub -->
+<a class="skip" href="#about">本文へ移動</a>
 
-<!-- PLANETES 自体のページ。今は名前だけの箱。ここに経緯・全 Mark の比較・Research などを入れていく -->
-<main class="pl-home" id="top"><h1 lang="en">PLANETES</h1></main>
+<!-- bar:home -->
+
+<main id="top">
+  <section class="pl-home"><h1>PLANETES</h1></section>
+
+  <!-- PLANETES とは。手書きのポスターの言葉から -->
+  <section class="say band" id="about">
+    <h2 data-reveal-words data-en="It tells you where.<br>It never tells you how.">目的地は教える。<br>道は教えない。</h2>
+    <p data-en="A compass points north. But what you really want is the way to where you are going. So PLANETES points there, with a real needle. The streets, and the detours, are yours.">コンパスは、北を指すもの。でも本当に知りたいのは、行きたい場所の方向です。PLANETES は、それを実物の針で指します。どの道を歩くか、どこで寄り道するかは、あなたの自由です。</p>
+  </section>
+
+  <!-- Mark をくらべる -->
+  <section class="line band" id="marks" aria-labelledby="line-title">
+    <h2 id="line-title" lang="en">Explore all Marks.</h2>
+    <div class="line-grid">
+      <article class="tile"><img src="./img/fit-tests.webp" alt="机に並べた、歯車とはめ合わせの試験片" loading="lazy" width="1400" height="1400">
+        <h3 lang="en">Mark 0</h3><p class="line-role" data-en="Proving the principle">原理を確かめる</p>
+        <dl><div><dt data-en="Form">すがた</dt><dd data-en="Bare mechanism">機構だけの試作機</dd></div><div><dt data-en="Motion">動き</dt><dd data-en="About 360°, by motor">電動で約 360°</dd></div><div><dt data-en="Status">状態</dt><dd data-en="Completed Dec 3, 2026">2026年12月3日 完了</dd></div></dl>
+        <a href="./mark0" data-en="See Mark 0">Mark 0 を見る</a></article>
+      <article class="tile"><img src="./img/story/octa-mark1.webp" alt="黒い八角形の Mark 1" loading="lazy" width="1000" height="1000">
+        <h3 lang="en">Mark 1</h3><p class="line-role" data-en="Into your hand">手のひらに収める</p>
+        <dl><div><dt data-en="Form">すがた</dt><dd data-en="75.5 mm octagon">75.5 mm の八角形</dd></div><div><dt data-en="Motion">動き</dt><dd data-en="About 360°, by motor">電動で約 360°</dd></div><div><dt data-en="Status">状態</dt><dd data-en="The current Mark">いまの Mark</dd></div></dl>
+        <a href="./mark1" data-en="See Mark 1">Mark 1 を見る</a></article>
+      <article class="tile is-next"><div class="line-none" aria-hidden="true"></div>
+        <h3 lang="en">Mark 2</h3><p class="line-role" lang="en">Coming Soon</p>
+        <dl><div><dt data-en="Form">すがた</dt><dd data-en="Smaller, we hope">もっと小さくしたい</dd></div><div><dt data-en="Status">状態</dt><dd data-en="An idea">構想中</dd></div></dl></article>
+    </div>
+    <div class="line-ideas"><p data-en="Ideas for Mark 1. Not made yet.">Mark 1 の、これからの構想。実物はまだありません。</p>
+      <ul lang="en"><li>Stone</li><li>Wood</li><li>Matrix</li><li>Deep Sea</li><li>ASTRA</li><li>Quantum World</li></ul></div>
+  </section>
+
+  <!-- 生まれるまで -->
+  <section class="story" id="story" aria-labelledby="story-title">
+    <div class="band story-head">
+      <h2 id="story-title" data-en="It began with drawing.">はじまりは、お絵かき。</h2>
+      <p data-en="In our seminar, eight of us listed everyday troubles and drew ideas for nine of them. Five minutes, one drawing, show it to the next person, draw again. We ended up with 288. These 36 are mine.">ゼミの 8 人で、毎日の中の「困った」を書き出しました。選ばれたテーマは 9 つ。5 分で 1 枚描き、となりの人に見せて、また描く。集まったスケッチは 288 枚。これは、そのうちの 36 枚です。</p>
+    </div>
+    <div class="wall" role="img" aria-label="手書きのスケッチ 36 枚"><ul><li><img src="./img/story/sketch-01.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-02.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-03.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-04.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-05.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-06.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-07.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-08.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-09.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-10.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-11.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-12.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-01.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-02.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-03.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-04.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-05.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-06.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-07.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-08.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-09.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-10.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-11.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-12.webp" alt="" loading="lazy" width="640" height="454"></li></ul><ul><li><img src="./img/story/sketch-13.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-14.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-15.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-16.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-17.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-18.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-19.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-20.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-21.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-22.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-23.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-24.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-13.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-14.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-15.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-16.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-17.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-18.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-19.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-20.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-21.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-22.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-23.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-24.webp" alt="" loading="lazy" width="640" height="454"></li></ul><ul><li><img src="./img/story/sketch-25.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-26.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-27.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-28.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-29.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-30.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-31.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-32.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-33.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-34.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-35.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-36.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-25.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-26.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-27.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-28.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-29.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-30.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-31.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-32.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-33.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-34.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-35.webp" alt="" loading="lazy" width="640" height="454"></li><li><img src="./img/story/sketch-36.webp" alt="" loading="lazy" width="640" height="454"></li></ul></div>
+
+    <div class="band duo">
+      <img src="./img/story/sketch-watch.webp" alt="四角い腕時計のスケッチ。「針動く コンパスみたいに」と書いてある" loading="lazy" width="900" height="639">
+      <div><h3 data-en="A watch with a wandering hand.">針が揺れる時計。</h3>
+      <p data-en="One of them was a watch that is hard to read. Its hands sway like a compass. Thinking about what it was missing led to the joy of detours, and then to a compass that points where you want to go.">その中の 1 枚が、わざと見づらい時計でした。針が、コンパスみたいに動く。何かが足りない、と考えているうちに、話は寄り道の楽しさへ。そして、行きたい方向を指すコンパスにたどり着きました。</p></div>
+    </div>
+
+    <div class="band posters">
+      <h3 data-en="Three ideas on paper.">残ったのは、3 つの案。</h3>
+      <div>
+        <figure><img src="./img/story/poster-1.webp" alt="手書きのポスター：パーソナルデザイン 着せ替え拡張モジュール" loading="lazy" width="1800" height="1274"><figcaption data-en="Snap-on controls for your phone">着せ替え拡張モジュール</figcaption></figure>
+        <figure><img src="./img/story/poster-2.webp" alt="手書きのポスター：無機質な UI に愛着を" loading="lazy" width="1800" height="1274"><figcaption data-en="A fairy that lives in your apps">妖精さん AI とアプリの妖精</figcaption></figure>
+        <figure class="is-main"><img src="./img/story/poster-3.webp" alt="手書きのポスター：RE: Archive。時計、コンパス、地図の 3 つの道具" loading="lazy" width="1800" height="1274"><figcaption data-en="RE: Archive. Old tools, imagined again. PLANETES is the second.">RE: Archive　昔の道具を、現代へ。PLANETES は、その 2 番目</figcaption></figure>
+      </div>
+    </div>
+
+    <!-- 選んだ理由：本人の言葉から -->
+    <div class="say band choose">
+      <h3 data-reveal-words data-en="Useful things,<br>someone else will think of.<br>I wanted to make<br>the one only I would.">役に立つものは、<br>ほかの誰かも思いつく。<br>せっかくなら、<br>世界で一人だけのことをやりたい。</h3>
+      <p data-en="I could not explain it, but I felt this would be fun. So I followed my curiosity, without knowing the way. That is just how PLANETES works.">言葉にはならないけれど、これは面白くなる。そう感じたほうへ、道順は分からないまま進みました。今思えば、PLANETES の使い方そのものです。</p>
+      <p class="hold"><b>仮</b>ここに先生のひとことが入ります（掲載の確認待ち）</p>
+    </div>
+
+    <div class="band octa">
+      <h3 data-en="Eight sides, from the first drawing.">八角形は、最初の絵から。</h3>
+      <div>
+        <figure><img src="./img/story/octa-drawing.webp" alt="ポスターに描いた八角形のコンパス" loading="lazy" width="1000" height="1000"><figcaption data-en="June. A drawing">6月　絵</figcaption></figure>
+        <figure><img src="./img/story/octa-case.webp" alt="3D プリントした、蓋の開く八角形の箱" loading="lazy" width="1000" height="1000"><figcaption data-en="November. A box with a lid">11月　蓋のある箱</figcaption></figure>
+        <figure><img src="./img/story/octa-mark1.webp" alt="黒い八角形の Mark 1" loading="lazy" width="1000" height="1000"><figcaption data-en="December. Mark 1">12月　Mark 1</figcaption></figure>
+      </div>
+      <p data-en="For Mark 1 we dropped the lid. Making it work came first.">Mark 1 では、蓋をなくしました。まず、ちゃんと動くこと。それを優先した形です。</p>
+    </div>
+  </section>
+
+  <!-- JOURNAL -->
+  <section class="journal" id="journal">
+    <div class="journal-head">
+      <h2 lang="en">Built. Broken. Rebuilt.</h2>
+      <p>うまくいったことも、いかなかったことも。開発の記録です。</p>
+    </div>
+    <div class="journal-track" tabindex="0" aria-label="開発の記録（横にスクロールできます）">
+      <article class="entry">
+        <img src="./img/story/cad-case.webp" alt="Fusion で設計した、蓋が開く八角形の箱" loading="lazy" width="1179" height="462">
+        <p class="entry-date">2026.11.06</p>
+        <h3>はじめは、蓋のある箱</h3>
+        <p>3D の設計ソフトを教本で練習しながら、蝶番で蓋が開く箱を設計しました。</p>
+      </article>
+      <article class="entry">
+        <img src="./img/mark0-gear.webp" alt="手に持った青いサーボと白い歯車の試作" loading="lazy" width="1400" height="1050">
+        <p class="entry-date">2026.12.02</p>
+        <h3>歯車の大きさを決める</h3>
+        <p>モジュール 0.4・0.5・0.6 の歯車を印刷して噛み合わせを比較。扇形歯車を約 108° 回すと文字盤が 360° 回ることを確かめ、0.5 を採用しました。</p>
+      </article>
+      <article class="entry">
+        <img src="./img/fit-tests.webp" alt="机に並べた白い嵌合試験片" loading="lazy" width="1400" height="1400">
+        <p class="entry-date">2026.12.02</p>
+        <h3>入らなかった 14 部品</h3>
+        <p>駆動ユニット v2 は造形には成功したものの、穴と軸がきつく組み立てられませんでした。そこで本番の前に小さな試験片で寸法を決める方法に切り替えました。</p>
+      </article>
+      <article class="entry">
+        <img src="./img/mark1-r3-inside.webp" alt="白い筐体に組み込まれた ATOM Lite とサーボ" loading="lazy" width="1600" height="1200">
+        <p class="entry-date">2026.12.07</p>
+        <h3>中身が収まった</h3>
+        <p>Mark 1 r3 の内部機構を組み立て、電池・ATOM Lite・サーボ・歯車・文字盤を一体にして電動回転に成功。実測した差を r4・r5 に反映しました。</p>
+      </article>
+      <article class="entry">
+        <img src="./img/mark1-r5-parts.webp" alt="黒い外装、内部機構、文字盤を並べた Mark 1 r5" loading="lazy" width="1600" height="1100">
+        <p class="entry-date">2026.12.08</p>
+        <h3>外装をまとう</h3>
+        <p>r5 では黒の外装と文字盤を印刷し、外装付きで組み立てて電動回転を確認しました。</p>
+      </article>
+      <article class="entry">
+        <img src="./img/cad-09_wiring_iso.webp" alt="Fusion で設計した Mark 1 の内部配置" loading="lazy" width="1400" height="1050">
+        <p class="entry-date" lang="en">Design</p>
+        <h3>設計はコードで</h3>
+        <p>筐体は Fusion のスクリプトで生成し、部品どうしの干渉を数十項目チェックしてから印刷しています。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- なぜコンパスなのか -->
+  <section class="why band" id="why" aria-labelledby="why-title">
+    <div class="why-text">
+      <h2 id="why-title" data-en="You turn.<br>It stays.">体は回る。<br>針は、変わらない。</h2>
+      <p data-en="A map has to be turned in your head. A needle does not. As you turn and the view slides by, one thing keeps pointing the same way. Because you move, you notice what does not.">地図は、頭の中で向きを合わせないと読めません。針なら、その必要がありません。体の向きが変わり、景色が流れても、針の指す方向だけは同じ。動くからこそ、変わらないものが見えてきます。</p>
+      <p data-en="The psychologist James J. Gibson called the possibilities for action that surroundings offer “affordances”. When a needle points somewhere, you feel like going there. We think of PLANETES as a tool that places that invitation in your hand.">まわりの環境が、人に行動の可能性を差し出す。心理学者ギブソンは、それを「アフォーダンス」と呼びました。針がどこかを指していると、そちらへ行ってみたくなる。PLANETES は、そのきっかけを手の中に置く道具だと考えています。</p>
+    </div>
+    <div class="turn" role="img" aria-label="まわりの街が回っても、針だけは目的地を指しつづける図"><svg viewBox="-200 -200 400 400" aria-hidden="true">
+      <g class="turn-body"><circle r="112" class="t-case"/><path d="M0-138-9-122H9z" class="t-nose"/><g class="t-ticks"><path d="M0-104V-94" transform="rotate(0)"/><path d="M0-104V-94" transform="rotate(30)"/><path d="M0-104V-94" transform="rotate(60)"/><path d="M0-104V-94" transform="rotate(90)"/><path d="M0-104V-94" transform="rotate(120)"/><path d="M0-104V-94" transform="rotate(150)"/><path d="M0-104V-94" transform="rotate(180)"/><path d="M0-104V-94" transform="rotate(210)"/><path d="M0-104V-94" transform="rotate(240)"/><path d="M0-104V-94" transform="rotate(270)"/><path d="M0-104V-94" transform="rotate(300)"/><path d="M0-104V-94" transform="rotate(330)"/></g></g>
+      <path d="M0-82-15-54H15z" class="t-needle" transform="rotate(38)"/><circle r="8" cx="110.8" cy="-141.8" class="t-goal"/></svg>
+      <p data-en="The box turns. The red needle does not.">箱が回っても、赤い針は同じほうを指しています（図）</p></div>
+  </section>
+
+  <!-- RESEARCH -->
+  <section class="research band tile" id="research">
+    <h2 lang="en">Why direction?</h2>
+    <div class="research-cols">
+      <p>ナビの案内に従って歩くと、目的地には着けても、通った道や街の様子は記憶に残りにくい。PLANETES は「方向だけを示す」ことで、歩く人が自分で道を選び、まわりを見ながら進む余地を残します。不便さの中に価値を見いだす「不便益」の考え方とも重なります。</p>
+      <p>道順ではなく方向を示すナビゲーションは、振動で目的地の方角を伝える研究などでも試されてきました。PLANETES は、それを手に持てる実物の針で表現します。今後は、歩いたときの体験がどう変わるかを確かめていきます。</p>
+    </div>
+    <p class="cite" lang="en">Robinson, S., Jones, M., Eslambolchilar, P., Murray-Smith, R., &amp; Lindborg, M. (2010). “I Did It My Way”: Moving Away from the Tyranny of Turn-by-Turn Pedestrian Navigation. <i>MobileHCI 2010</i>, 341–344.</p>
+  </section>
+
+  <!-- これから -->
+  <section class="say band next" id="next">
+    <h2 data-reveal-words data-en="Maybe it is still<br>just a box.">まだ、<br>ただの箱かもしれない。</h2>
+    <p data-en="Smaller. In stone, in wood. For the sea, for space. There is so much we want to try. Where to next?">もっと小さく。石で、木で。海へ、宇宙へ。試したいことが、多すぎて困っています。次は、どこの世界へ。</p>
+    <a class="button" href="./mark1" data-en="See Mark 1">Mark 1 を見る</a>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="foot-logo">PLANETES</p>
+  <p>RE: Archive シリーズ 第2作。</p>
+  <p class="foot-small">© 2026 PLANETES Project</p>
+</footer>
 </body>
 </html>

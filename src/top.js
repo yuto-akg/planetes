@@ -82,6 +82,12 @@ export function initTop({ reduced }) {
   if (!reduced) ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom bottom', onUpdate: (st) => onHero(st.progress), onRefresh: (st) => onHero(st.progress) });
   else night(false);
 
+  // ---- しくみ：スクロールに合わせてサーボと文字盤が回る ----
+  let gearP = reduced ? 1 : 0; const gearS = $('#gear-s'), gearD = $('#gear-d'), gearEl = $('#gears');
+  const drawGear = (turn) => { gearS.textContent = Math.round(turn * 108); gearD.textContent = Math.round(turn * 360); gearEl.classList.toggle('is-done', turn > 0.985); };
+  if (!reduced) ScrollTrigger.create({ trigger: '.gear-run', start: 'top top', end: 'bottom bottom', onUpdate: (st) => { gearP = st.progress; if (S) S.gear.p = gearP; }, onRefresh: (st) => { gearP = st.progress; if (S) S.gear.p = gearP; } });
+  else drawGear(1);
+
   // ---- ハイライト：自動で次へ。点・再生ボタン・横スクロールで操作 ----
   const track = $('.hl-track'), cards = $$('.hl'), dotsBox = $('.hl-dots'), play = $('.hl-play');
   dotsBox.innerHTML = cards.map((_, i) => `<button type="button" aria-label="${i + 1} 枚目"><i></i></button>`).join('');
@@ -128,7 +134,7 @@ export function initTop({ reduced }) {
   }));
   select('colors');
 
-  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready');
+  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; s.gear.onDraw = drawGear; s.gear.p = gearP; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready');
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('size')) import('./tune.js').then((m) => m.tuneWord(word, top)); })
     .catch((e) => { console.error('[PLANETES] 3D failed', e); top.classList.add('is-flat'); night(false); ScrollTrigger.refresh(); });   // 3D が使えないときは、明るい画面に文字だけを出す
   return { holdTop };

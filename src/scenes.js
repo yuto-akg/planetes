@@ -131,6 +131,38 @@ export async function initScenes({ reduced }) {
     },
   });
 
+  // ---- 組み替え：浮き上がって分かれ、中身だけを残して外の色が入れ替わる ----
+  const SKIN = ['Shell', 'Dial', 'Base', 'Lid', 'SectorP'], MIX = [['black', 'black'], ['white', 'black'], ['white', 'white'], ['black', 'white']];
+  kit.addView({
+    canvas: $('#gl-mod'),
+    init(v) { v.u = kit.makeUnit({ full: true, own: true }); v.group.add(v.u.root); v.sh = kit.makeShadow(); v.sh.material = v.sh.material.clone(); v.sh.position.y = -0.0217; v.group.add(v.sh); v.mix = 0; },
+    update(v, t) {
+      const L = 6.4, q = reduced ? 0 : t % L, i = reduced ? 1 : Math.floor(t / L + 0.5) % MIX.length;   // 見えなくなった真ん中で色を替える
+      if (v.mix !== i) { v.mix = i; v.u.setColors(...MIX[i]); }
+      const open = smooth(0.9, 2.5, q) * (1 - smooth(4, 5.6, q)), f = 1 - smooth(2.4, 3.05, q) * (1 - smooth(3.35, 4, q));
+      v.u.setExplode(open * 0.62); for (const n of SKIN) v.u.setFade(n, f);
+      v.u.root.rotation.y = reduced ? 0.4 : 0.4 + t / L * TAU / 2; v.u.setHeading(reduced ? 0.6 : Math.sin(t * 0.7) * 0.9);
+      v.sh.material.opacity = 1 - clamp(open * 3); v.look(0, lerp(0.42, 0.2, open), lerp(0.3, 0.45, open), { minAspect: 0.95 });
+    },
+  });
+
+  // ---- しくみの山場：透けた本体の中で、サーボの 108° が文字盤の 360° になる ----
+  const gear = { p: reduced ? 1 : 0, onDraw: null };
+  kit.addView({
+    canvas: $('#gl-gear'),
+    init(v) {
+      v.u = kit.makeUnit({ full: true, own: true }); v.group.add(v.u.root); v.k = gear.p;
+      for (const [n, f] of [['Shell', 0.1], ['Base', 0.07], ['Battery', 0.07], ['AtomLite', 0.07], ['Lid', 0.07], ['Dial', 0.34]]) v.u.setFade(n, f);
+    },
+    update(v, t, dt) {
+      v.k = reduced ? 1 : damp(v.k, gear.p, 7, dt);
+      const turn = smooth(0.12, 0.8, v.k), e = 0.004;   // 一周ぴったりだと扇形歯車が反対の端へ飛ぶので、ごくわずか手前で止める
+      v.u.setHeading(lerp(Math.PI - e, -Math.PI + e, turn)); v.u.root.rotation.y = lerp(0.5, -0.35, smooth(0, 1, v.k));
+      v.look(0.25, lerp(0.5, 0.95, smooth(0, 0.9, v.k)), lerp(0.27, 0.29, v.k), { target: [0.002, 0.002, 0], y: 0.055, minAspect: 1 });
+      gear.onDraw?.(turn);
+    },
+  });
+
   // ---- 最後：角で立つ ----
   kit.addView({
     canvas: $('#gl-end'),
@@ -201,7 +233,7 @@ export async function initScenes({ reduced }) {
   });
 
   return {
-    kit, hero, hl, reveal,
+    kit, hero, hl, reveal, gear,
     closer: {
       go(state) { C.state = state; C.part = null; spin.home(); },
       colors(body, dial) { C.pend = [body, dial]; C.flip = 0; spin.home(); },

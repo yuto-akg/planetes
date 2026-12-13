@@ -234,7 +234,7 @@ main section a, main section button, main section .journal-track, main section .
 .journal-head p { margin-top: 14px; color: var(--sub); }
 .journal-track { margin-top: 48px; display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 max(var(--gut), (100% - var(--max)) / 2) 20px; scroll-padding-inline: max(var(--gut), (100% - var(--max)) / 2); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .entry { flex: 0 0 min(380px, 80vw); scroll-snap-align: start; background: var(--tile); border-radius: var(--r); overflow: hidden; padding-bottom: 28px; }
-.entry img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #e8e8ed; }
+.entry img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: #e8e8ed; }
 .entry-date, .entry h3, .entry p:last-child { margin-inline: 26px; }
 .entry-date { margin-top: 22px; font: 500 14px/1 var(--latin); color: var(--brass-ink); }
 .entry h3 { margin-top: 10px; font-size: 20px; font-weight: 700; }
