@@ -18,6 +18,9 @@ html:has(.op) { background: #000; transition: none; }
 .op-text p { font-size: 14px; line-height: 1.6; }
 .op-text b { font-size: 16px; margin-right: 12px; }
 .op-text span { color: #56565b; }
+#dim { display: flex; align-items: center; gap: 8px; margin-left: auto; font: 600 13px/1 var(--ja); white-space: nowrap; }
+#dim input { width: 150px; accent-color: #1d1d1f; }
+#dim output { width: 1.4em; text-align: right; }
 .op-list { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .op-list::-webkit-scrollbar { display: none; }
 .op-dock button { flex: none; border: 0; border-radius: 999px; padding: 11px 12px; background: #e2e2e7; color: #1d1d1f; font: 600 13px/1 var(--ja); letter-spacing: 0; cursor: pointer; white-space: nowrap; }
@@ -25,7 +28,10 @@ html:has(.op) { background: #000; transition: none; }
 @media (max-width: 760px) {
   .op-bar span:nth-of-type(n+2) { display: none; }
   .op-bar a { font-size: 15px; left: 16px; }
-  .op-text { align-items: flex-start; }
+  .op-text { align-items: flex-start; flex-wrap: wrap; }
+  .op-text p { flex: 1 1 60%; }
+  #dim { order: 3; margin: 0; flex: 1 0 100%; }
+  #dim input { flex: 1; }
   .op-text b { display: block; }
   .op-text p { font-size: 13px; }
   .op-dock { bottom: 10px; padding: 12px; }

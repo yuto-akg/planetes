@@ -38,15 +38,6 @@ const blackout = (c) => {
   light(S(0.5, 0.95)); lamp(0, 0.004, -0.09, 0.05 * S(0.03, 0.3) * (1 - S(0.7, 0.95)));
 };
 
-// 11 番：2 番の流れに、暗い赤の針を足す
-const ember = (c) => { blackout(c); c.red = (0.1 + 0.015 * Math.sin(c.t * 1.3)) * (1 - c.S(0.3, 0.85)); c.halo = 0.036; };
-// 12・13 番：11 番＋ A の赤い三角。A の三角が本体に隠れないよう、本体を少し上へ、文字を少し下へ
-const emberA = (c) => {
-  ember(c); const { S } = c, e = S(0, 0.8), w = path(c.p, 0.12, 0.74); w.y *= 1.16; c.word = w;
-  c.view = [lerp(0.5, 0.42, e), lerp(0.28, 0.275, e), lerp(0.01, -0.165, e)];
-  const on = S(0.24, 0.62), peak = on * (1 - S(0.74, 0.98)); set({ uTri: on * lerp(0.62, 1, S(0.55, 0.9)), uTriG: 0.16 * peak });
-};
-
 // ---- 案：[名前, 説明, 暗く始まるか, 最初の案内, 動き] ----
 // c.S(a, b) はスクロールの a〜b で 0→1。c.f は触った位置（触っていないときは、ひとりでに動く）
 const IDEAS = {
@@ -117,14 +108,16 @@ const IDEAS = {
     light(S(0.6, 0.97)); lamp(0, 0.002, -0.09, (0.015 + 0.015 * br + 0.05 * g) * (1 - S(0.8, 0.97)));
   }],
   ember: ['真っ暗から＋赤い針', '真っ暗な中で、赤い針だけがほのかに光って漂う。後ろから光が明けるにつれて、いつもの針の色に馴染んでいく。', 1, 'スクロールで、光が明けていく', (c) => {
-    ember(c);
+    const { S } = c;
+    blackout(c);   // 光・文字・カメラ・本体の動きは 2 番のまま
+    // 針：芯を暗くしつつ、にじむ光と文字盤への照り返しは残す。ゆっくり息をするように明るさが揺れる
+    c.ember = (1 + 0.14 * Math.sin(c.t * 1.3)) * (1 - S(0.25, 0.85)); c.halo = 0.05;
   }],
-  'ember-a': ['赤い A（中を赤く）', '11 番の続き。文字が現れると、A の中の三角形が針と同じ赤に灯る。', 1, 'スクロールで、光が明けていく', (c) => emberA(c), 'fill'],
-  'ember-v': ['赤い A（横棒なし）', 'A の横棒をなくして、代わりに赤い三角を置く。コンパスの針そのものに見える形。', 1, 'スクロールで、光が明けていく', (c) => emberA(c), 'open'],
 };
 
 // ---- 場面 ----
 const KEYS = Object.keys(IDEAS), track = $('#track'), wordEl = $('.top-word'), hint = $('#hint'), needleAt = new T.Vector3();
+const EM = { core: 0.06, glow: 0.5, spill: 0.0005 };   // 11 番の針：芯の明るさ、にじみ、文字盤への照り返し
 let id = KEYS[0], st = {}, P = 0, auto = null;
 const room = () => track.offsetHeight - innerHeight, END = 0.94;   // 最後の 6% は止めて見せる
 const view = kit.addView({
@@ -140,8 +133,8 @@ const view = kit.addView({
     ptr.w = damp(ptr.w, performance.now() - ptr.last < 3500 ? 1 : 0, 2.5, dt); ptr.x = damp(ptr.x, ptr.tx, 9, dt); ptr.y = damp(ptr.y, ptr.ty, 9, dt);
     const ax = Math.min(0.5, asp * 0.34), f = { x: lerp(Math.sin(t * 0.63) * ax, ptr.x, ptr.w), y: lerp(-0.12 + Math.sin(t * 0.97 + 1) * 0.2, ptr.y, ptr.w) };
     const ww = wordEl.offsetWidth / vh * TW / TEXT_W;
-    const c = Object.assign(st, { p, t, dt, asp, ww, f, fit: Math.min(1, asp / 1.05), wide: clamp(asp / 1.6, 0.45, 1.1), S: (a, b) => smooth(a, b, p), view: null, word: STILL, shadow: 0, stars: null, red: 0, halo: 0.055, head: null, flat: 0, hy: 0, nudge: [0, 0] });
-    set({ uRes: [w, h], uT: t, uMode: 0, uAmb: 0, uEnd: 0, uInk: 1, uBlur: 0, uWrap: 0, uI1: 0, uI2: 0, uLen: 0, uVeil: 0, uTri: 0, uTriG: 0, uDot: [0, 0, 0.05, 0] }); lamp(0, 0, 0.2, 0); nl.intensity = 0;
+    const c = Object.assign(st, { p, t, dt, asp, ww, f, fit: Math.min(1, asp / 1.05), wide: clamp(asp / 1.6, 0.45, 1.1), S: (a, b) => smooth(a, b, p), view: null, word: STILL, shadow: 0, stars: null, red: 0, ember: 0, halo: 0.055, head: null, flat: 0, hy: 0, nudge: [0, 0] });
+    set({ uRes: [w, h], uT: t, uMode: 0, uAmb: 0, uEnd: 0, uInk: 1, uBlur: 0, uWrap: 0, uI1: 0, uI2: 0, uLen: 0, uVeil: 0, uEmber: 0, uDot: [0, 0, 0.05, 0] }); lamp(0, 0, 0.2, 0); nl.intensity = 0;
     IDEAS[id][4](c);
     const q = c.q ?? p, e = smooth(0, 0.8, q);
     // 文字と「Mark 1」
@@ -154,11 +147,11 @@ const view = kit.addView({
     const [el, dist, y] = c.view ?? [lerp(0.5, LOW[0], e), lerp(0.28, LOW[1], e), lerp(0.01, LOW[2], e)]; v.look(0, el, dist, { y, minAspect: 1.05 });
     v.sh.visible = c.shadow > 0.002; v.sh.material.opacity = c.shadow;
     // 赤い針
-    v.needle.material.emissiveIntensity = lerp(0.12 * clamp(kit.scene.environmentIntensity / 1.8), 2.6, c.red);
-    if (c.red > 0.002) {
+    v.needle.material.emissiveIntensity = lerp(0.12 * clamp(kit.scene.environmentIntensity / 1.8), 2.6, c.red) + EM.core * c.ember;
+    if (c.red + c.ember > 0.002) {
       v.camera.updateProjectionMatrix(); v.camera.updateMatrixWorld(); v.group.updateMatrixWorld(true); needleAt.set(0, 0.0012, -0.0243).applyMatrix4(v.needle.matrixWorld);
-      nl.position.set(needleAt.x, needleAt.y + 0.012, needleAt.z); nl.intensity = 0.0009 * c.red; needleAt.project(v.camera);
-      uni.uDot.value.set(needleAt.x * asp / 2, needleAt.y / 2, c.halo * (1 + 0.06 * Math.sin(t * 2.4)), 0.9 * c.red);
+      nl.position.set(needleAt.x, needleAt.y + 0.012, needleAt.z); nl.intensity = 0.0009 * c.red + EM.spill * c.ember; needleAt.project(v.camera);
+      uni.uDot.value.set(needleAt.x * asp / 2, needleAt.y / 2, c.halo * (1 + 0.06 * Math.sin(t * 2.4)), 0.9 * c.red); uni.uEmber.value = EM.glow * c.ember;
     }
     stars.visible = !!c.stars; if (c.stars) { const u = stars.userData.u; u.uG.value = clamp(c.stars[0]); u.uA.value = c.stars[1]; u.uPtr.value.set(ptr.x, ptr.y, ptr.w); }
     document.body.classList.toggle('is-night', !!IDEAS[id][2] && uni.uEnd.value < 0.35 && !(id === 'dawn' && uni.uI2.value > 0.7)); hint.classList.toggle('is-on', q < 0.05 && !auto);
@@ -166,17 +159,11 @@ const view = kit.addView({
 });
 
 // ---- 操作 ----
-// A の形が違う案は、文字の絵を差し替える
-const words = { plain: word };
-async function useWord(style = 'plain') {
-  const w = words[style] ??= await makeWord(style); if ((IDEAS[id][5] ?? 'plain') !== style) return;
-  uni.uTex.value = w.tex; if (w.tri) { uni.uTA.value.set(...w.tri[0]); uni.uTB.value.set(...w.tri[2]); }
-}
 const reset = () => { st = {}; P = 0; scrollTo(0, 0); };
 const stop = () => { auto = null; $('#play').textContent = '自動で再生'; };
 function show(k, push = true) {
-  id = IDEAS[k] ? k : KEYS[0]; stop(); reset(); useWord(IDEAS[id][5]); ptr.last = -9e9; view.t = 0;
-  $('#name').textContent = `${KEYS.indexOf(id) + 1}. ${IDEAS[id][0]}`; $('#desc').textContent = IDEAS[id][1]; hint.textContent = IDEAS[id][3];
+  id = IDEAS[k] ? k : KEYS[0]; stop(); reset(); ptr.last = -9e9; view.t = 0;
+  $('#name').textContent = `${KEYS.indexOf(id) + 1}. ${IDEAS[id][0]}`; $('#desc').textContent = IDEAS[id][1]; hint.textContent = IDEAS[id][3]; $('#dim').hidden = id !== 'ember';
   const list = $('#list'); list.querySelectorAll('button').forEach((b) => { const on = b.dataset.id === id; b.setAttribute('aria-pressed', String(on)); if (on) list.scrollTo({ left: b.offsetLeft - (list.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); });
   if (push) history.replaceState(null, '', '#' + id);
 }
@@ -185,7 +172,10 @@ $('#list').innerHTML = KEYS.map((k, i) => `<button type="button" data-id="${k}">
 $('#list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.id); });
 $('#play').addEventListener('click', () => { if (auto) return stop(); reset(); auto = performance.now() + 500; $('#play').textContent = '止める'; });
 for (const n of ['wheel', 'touchmove']) addEventListener(n, () => { if (auto) stop(); }, { passive: true });
-addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) show(KEYS[(KEYS.indexOf(id) + d + KEYS.length) % KEYS.length]); });
+addEventListener('keydown', (e) => { if (e.target.matches?.('input')) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) show(KEYS[(KEYS.indexOf(id) + d + KEYS.length) % KEYS.length]); });
 addEventListener('hashchange', () => show(location.hash.slice(1), false));
 show(location.hash.slice(1));
-window.__op = { show, view, kit, KEYS, ptr, jump(x) { scrollTo(0, x * END * room()); P = x; } };
+// 11 番だけ：針の明るさを自分で試せるつまみ（5 = 初期値）
+const dim = $('#dim input');
+dim.addEventListener('input', () => { const x = dim.value / 5; EM.core = 0.06 * x ** 1.5; EM.glow = 0.5 * x; EM.spill = 0.0005 * x; $('#dim output').textContent = dim.value; });
+window.__op = { EM, show, view, kit, KEYS, ptr, jump(x) { scrollTo(0, x * END * room()); P = x; } };

@@ -1,22 +1,17 @@
 // オープニングの見比べの土台：背景の光と文字を描くシェーダー、集まる星
 import * as T from 'three';
-import { A_X, CUT, TRI } from './logo-a.js';
 
 export const INK = 0.114, WHITE = 0.961;
 export const TW = 2048, TH = 512, TEXT_W = 1640;
 
 // 文字の絵：くっきり・少しぼけ・ぼけ・大ぼけを RGBA に入れ、ピントを連続で変えられるようにする
-// style：'plain' = 今の文字、'fill' = A の中を赤い三角に、'open' = A の横棒をなくして赤い三角を置く
-export async function makeWord(style = 'plain') {
+export async function makeWord() {
   await document.fonts.load('600 200px "Instrument Sans Variable"');
   const c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d', { willReadFrequently: true });
   const font = (s) => { g.font = `600 ${s}px "Instrument Sans Variable", sans-serif`; if ('letterSpacing' in g) g.letterSpacing = `${-0.02 * s}px`; };
-  font(200); const em = 200 * TEXT_W / g.measureText('PLANETES').width; font(em);
+  font(200); font(200 * TEXT_W / g.measureText('PLANETES').width);
   const m = g.measureText('PLANETES'); g.fillStyle = '#fff';
   g.fillText('PLANETES', (TW - TEXT_W) / 2, TH / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-  const x0 = (TW - TEXT_W) / 2 + A_X * em, y0 = TH / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;   // A の左下
-  if (style === 'open') { g.globalCompositeOperation = 'destination-out'; g.beginPath(); for (const [x, y] of CUT) g.lineTo(x0 + x * em, y0 - y * em); g.fill(); }
-  const tri = TRI[style]?.map(([x, y]) => [(x0 + x * em) / TW - 0.5, (TH / 2 - y0 + y * em) / TW]) ?? null;   // 文字の幅を 1 とした座標
   const px = g.getImageData(0, 0, TW, TH).data, n = TW * TH, src = new Float32Array(n);
   for (let i = 0; i < n; i++) src[i] = px[i * 4 + 3];
   // 1 方向のならし。lines 本の列を、長さ len、間隔 step でたどる
@@ -33,20 +28,17 @@ export async function makeWord(style = 'plain') {
   for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const i = y * TW + x, j = ((TH - 1 - y) * TW + x) * 4; for (let k = 0; k < 4; k++) out[j + k] = b[k][i]; }
   const tex = new T.DataTexture(out, TW, TH, T.RGBAFormat);
   tex.magFilter = T.LinearFilter; tex.minFilter = T.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
-  return { tex, tri, sharp: src, cap: m.actualBoundingBoxAscent / TEXT_W };
+  return { tex, sharp: src, cap: m.actualBoundingBoxAscent / TEXT_W };
 }
 
 // 座標は「画面の高さ = 1、中央が 0、上が +」
 const HEAD = /* glsl */`
-precision highp float; uniform vec2 uRes; uniform float uT, uAmb, uEnd, uInk, uBlur, uWrap, uI1, uI2, uLen, uVeil; uniform int uMode;
-uniform vec4 uWord, uL1, uL2, uDot; uniform vec2 uTA, uTB; uniform float uTri, uTriG; uniform sampler2D uTex;
+precision highp float; uniform vec2 uRes; uniform float uT, uAmb, uEnd, uInk, uBlur, uWrap, uI1, uI2, uLen, uVeil, uEmber; uniform int uMode;
+uniform vec4 uWord, uL1, uL2, uDot; uniform sampler2D uTex;
 float h12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h12(i), h12(i+vec2(1,0)), f.x), mix(h12(i+vec2(0,1)), h12(i+vec2(1,1)), f.x), f.y); }
 // 光：芯はなめらか、すそは長く（強い光のにじみ）
 float glow(vec2 q, vec4 l){ vec2 d = (q - l.xy) / max(l.zw, vec2(1e-4)); float r = dot(d, d); return exp(-r * 1.6) + .22 / (1. + r * 3.) * exp(-r * .12); }
-// A の赤い三角（左右対称。uTA = 頂点、uTB = 右下の角）。内側が負の距離
-float triD(vec2 q){ vec2 p = (q - uWord.xy) / uWord.z; p.x = abs(p.x - uTA.x); vec2 e = uTB - uTA; e.x = uTB.x - uTA.x; vec2 n = normalize(vec2(-e.y, e.x)); return max(dot(p - vec2(0., uTA.y), n), uTB.y - p.y) * uWord.z; }
-const vec3 RED = vec3(1., .318, .27);
 float dither(){ return (h12(gl_FragCoord.xy + fract(uT) * 61.) - .5) * 2.2 / 255.; }   // 暗いところの段差を消す
 `;
 const BACK = /* glsl */`
@@ -82,7 +74,6 @@ void main(){
   c = mix(c, ${WHITE}, uEnd);
   vec3 col = vec3(c); col.b += .008 * smoothstep(.7, .95, c) * (1. - smoothstep(.97, 1., c));
   col = mix(col, min(col, vec3(${INK}, ${INK}, .122)), clamp(m * uInk, 0., 1.));
-  if (uTri + uTriG > 0.) { float d = triD(q), px = .7 / uRes.y; col = mix(col, RED * min(uTri, 1.), smoothstep(px, -px, d) * smoothstep(0., .12, uTri)); col += vec3(.9, .1, .06) * uTriG * exp(-max(d, 0.) * 34.) * step(0., d); }
   gl_FragColor = vec4(col + dither(), 1.);
 }`;
 // 手前にかぶさる光：本体の縁までにじむ白い光と、赤い針の光
@@ -90,14 +81,16 @@ const FRONT = /* glsl */`
 void main(){
   vec2 q = (gl_FragCoord.xy - .5 * uRes) / uRes.y; float r = length(q - uDot.xy);
   vec3 col = vec3(1.) * uVeil * glow(q, uL1) + vec3(1., .16, .1) * uDot.w * (exp(-r * r / (uDot.z * uDot.z)) * .5 + .05 / (1. + r * r * 60.));
-  gl_FragColor = vec4(col, 0.);
+  // 薄暗い針の光：芯は小さく、まわりへなだらかに消えていく深い赤
+  float k = r / uDot.z; col += uEmber * (vec3(.42, .075, .03) * exp(-k * k * 7.) + vec3(.2, .012, .008) * exp(-k * 1.7) + vec3(.035, .002, .001) * exp(-k * .45));
+  gl_FragColor = vec4(col + dither() * step(.001, uEmber), 0.);
 }`;
 const ADD = { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor };
 
 export function makeStage(word) {
   const v4 = () => ({ value: new T.Vector4() }), f = () => ({ value: 0 });
-  const uni = { uRes: { value: new T.Vector2(1, 1) }, uTex: { value: word.tex }, uWord: v4(), uL1: v4(), uL2: v4(), uDot: v4(), uTA: { value: new T.Vector2() }, uTB: { value: new T.Vector2() } };
-  for (const k of ['uT', 'uMode', 'uAmb', 'uEnd', 'uInk', 'uBlur', 'uWrap', 'uI1', 'uI2', 'uLen', 'uVeil', 'uTri', 'uTriG']) uni[k] = f();
+  const uni = { uRes: { value: new T.Vector2(1, 1) }, uTex: { value: word.tex }, uWord: v4(), uL1: v4(), uL2: v4(), uDot: v4() };
+  for (const k of ['uT', 'uMode', 'uAmb', 'uEnd', 'uInk', 'uBlur', 'uWrap', 'uI1', 'uI2', 'uLen', 'uVeil', 'uEmber']) uni[k] = f();
   const quad = (fs, order, o) => {
     const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: HEAD + fs, uniforms: uni, depthTest: false, depthWrite: false, toneMapped: false, ...o }));
     m.frustumCulled = false; m.renderOrder = order; return m;
