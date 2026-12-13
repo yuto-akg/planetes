@@ -54,14 +54,14 @@
   <!-- 強み 1：方向だけ -->
   <section class="idea" id="idea">
     <h2 class="idea-en" lang="en" data-reveal-words>No routes.<br>Just a direction.</h2>
-    <p class="idea-ja" data-reveal-words data-en="A map app tells you every corner to turn. PLANETES shows only where your destination is. Which street to take, and where to wander, is up to you.">地図アプリは、曲がる角まで教えてくれる。PLANETES が示すのは、目的地がどちらにあるかだけ。どの道を選ぶか、どこで寄り道するかは、歩く人が決めます。</p>
+    <p class="idea-ja" data-reveal-words data-en="Mark 1 has no map. All it tells you is the direction of your destination. You choose the streets as you walk.">Mark 1 に地図はありません。わかるのは、目的地の方角だけ。どの道で行くかは、歩きながら自分で決めます。</p>
   </section>
 
   <!-- 強み 2：手の中にある、本物の針 -->
   <section class="reveal" id="reveal" aria-label="アプリと Mark 1 の連動">
     <div class="reveal-pin">
       <canvas class="view" id="gl-reveal" role="img" aria-label="アプリの画面が引いていくと、スマホと Mark 1 が並んで同じ方角を指している"></canvas>
-      <p class="reveal-cap" data-en="On your screen. <br>And in your hand.">画面の中でも、<br>手のひらの上でも。</p>
+      <p class="reveal-cap" data-en="A needle in the app. <br>A real one in your hand.">アプリの針と、<br>本物の針。</p>
       <small data-en="Simulated">イメージです</small>
     </div>
   </section>
@@ -69,8 +69,8 @@
   <!-- 強み 3：組み替えられる -->
   <section class="mod" id="modular" aria-labelledby="mod-title">
     <div class="mod-text">
-      <h2 id="mod-title" data-en="Same inside.<br>New outside.">中身はそのまま。<br>外だけ、着せ替える。</h2>
-      <p data-en="Mark 1 is eight parts held together by screws. Swap the color, or replace only the part you need. It is the base for whatever comes next.">Mark 1 は、8 つの部品をネジで組み立てています。色を変えるのも、直したい部品だけを取り替えるのも自由。これから生まれる Mark の土台です。</p>
+      <h2 id="mod-title" data-en="The shell <br>comes off.">外装は、<br>取り替えられる。</h2>
+      <p data-en="Mark 1 is eight parts held together by screws, with no glue. You can change the color of the shell or replace a single broken part. Future Marks will build on the same structure.">Mark 1 は、8 つの部品をネジで留めています。接着していないので、外装の色を変えたり、壊れた部品だけを交換したりできます。これから作る Mark も、この構造が土台です。</p>
     </div>
     <canvas class="view" id="gl-mod" role="img" aria-label="Mark 1 が分かれ、中身はそのままで外装の色が入れ替わる"></canvas>
   </section>
@@ -78,14 +78,14 @@
   <!-- しくみの山場：スクロールで歯車が回る -->
   <section class="gear" id="gears" aria-labelledby="gear-title">
     <div class="gear-run"><div class="gear-pin">
-      <h2 id="gear-title" data-en="A small turn. <br>All the way around.">小さく回して、<br>ぐるりと指す。</h2>
+      <h2 id="gear-title" data-en="Half a turn in. <br>A full circle out.">半周のモーターで、<br>全方位を指す。</h2>
       <canvas class="view" id="gl-gear" role="img" aria-label="透けた Mark 1 の中で、サーボが 108° 回ると、歯車を通して文字盤が 360° 回る"></canvas>
       <div class="gear-num is-servo"><b lang="en"><i id="gear-s">108</i>°</b><span data-en="Servo">サーボ</span></div>
       <div class="gear-num is-dial"><b lang="en"><i id="gear-d">360</i>°</b><span data-en="Dial">文字盤</span></div>
       <p class="gear-end" data-en="The moment it made a full turn, I knew this would work.">一周した瞬間、「いける」と思った。</p>
     </div></div>
     <div class="band gear-more">
-      <p data-en="The servo turns only about half a circle. So a 60-tooth sector gear drives an 18-tooth pinion: about 108° of servo becomes one full turn of the dial.">サーボモーターが回せるのは半周ほど。そこで、60 歯の扇形歯車と 18 歯の小歯車を組み合わせました。サーボを約 108° 回すだけで、文字盤が一周します。</p>
+      <p data-en="The servo turns only about half a circle, so on its own it could never point behind you. A 60-tooth sector gear driving an 18-tooth pinion turns about 108° of servo into one full turn of the dial.">サーボモーターは、半周ほどしか回りません。そのままでは、うしろを指せない。そこで 60 歯の扇形歯車と 18 歯の小歯車をかみ合わせ、約 108° の動きで文字盤が 1 周するようにしました。</p>
       <dl class="specs">
         <div class="tile"><dt data-en="Gear ratio">歯数比</dt><dd>60 : 18</dd></div>
         <div class="tile"><dt data-en="Module">モジュール</dt><dd>0.5</dd></div>
@@ -98,9 +98,9 @@
   <!-- 本物の映像 -->
   <section class="real band" id="real" aria-labelledby="real-title">
     <video src="./gallery/turn-hand.mp4" poster="./gallery/turn-hand.webp" width="720" height="720" muted loop playsinline preload="none" aria-label="手の上で、白い試作機の文字盤が回る動画"></video>
-    <div><h2 id="real-title" data-en="This one is not CG.">これは、CG ではありません。</h2>
-      <p data-en="December 7, 2026. Battery, brain, servo and gears became one, and the dial turned in my hand.">2026年12月7日。電池も、頭脳も、サーボも、歯車も 1 つにまとまって、手の上で文字盤が回りました。</p>
-      <a href="./gallery" data-en="See the real photos and videos">実物の写真と動画を見る</a></div>
+    <div><h2 id="real-title" data-en="December 7, 2026. <br>The real one turned.">2026年12月7日、<br>実機が回った。</h2>
+      <p data-en="A prototype with the battery, ATOM Lite, servo and gears in one unit. It has no shell yet.">電池、ATOM Lite、サーボ、歯車を 1 つに組み込んだ試作機です。外装は、まだついていません。</p>
+      <a href="./gallery" data-en="See how it was made">メイキングを見る</a></div>
   </section>
 
   <!-- 針が向くまで -->
@@ -132,8 +132,8 @@
 
   <!-- PLANETES のページへ -->
   <section class="more band" id="more" aria-label="PLANETES のページへ">
-    <a class="more-card tile" href="./#marks"><h2 data-en="Explore all Marks.">ほかの Mark を見る。</h2><p data-en="From Mark 0 to ideas not made yet.">Mark 0 から、まだ形のない構想まで。</p><img src="./img/story/mark1-top.webp" alt="真上から見た Mark 1。黒い文字盤に赤い三角" loading="lazy" width="1000" height="1000"></a>
-    <a class="more-card tile" href="./#story"><h2 data-en="Why we made it.">なぜ、つくったのか。</h2><p data-en="It started with one drawing.">はじまりは、一枚の絵でした。</p><img src="./img/story/octa-drawing.webp" alt="手書きのポスターに描かれた、八角形のコンパス" loading="lazy" width="1000" height="1000"></a>
+    <a class="more-card tile" href="./#marks"><h2 data-en="Explore all Marks.">ほかの Mark</h2><p data-en="From Mark 0 to ideas not made yet.">Mark 0 と、構想中の Mark</p><img src="./img/story/mark1-top.webp" alt="真上から見た Mark 1。黒い文字盤に赤い三角" loading="lazy" width="1000" height="1000"></a>
+    <a class="more-card tile" href="./#story"><h2 data-en="Why we made it.">PLANETES ができるまで</h2><p data-en="It started with one drawing.">スケッチから Mark 1 まで</p><img src="./img/story/octa-drawing.webp" alt="手書きのポスターに描かれた、八角形のコンパス" loading="lazy" width="1000" height="1000"></a>
   </section>
 
   <!-- 最後 -->
