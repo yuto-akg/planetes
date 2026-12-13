@@ -78,7 +78,7 @@ export function initTop({ reduced }) {
     word.style.setProperty('--s', 0.3 + 0.7 * e); word.style.setProperty('--o', clamp01(p / 0.12));
     word.style.setProperty('--ty', `calc(-50% + ${25 * e}vh)`); word.style.setProperty('--m', clamp01((p - 0.65) / 0.15));
   };
-  // 文字が出そろったら一度だけ、アプリの起動画面と同じ光が後ろを回る
+  // 文字が出そろったら一度だけ、文字が白く灯る（見た目は proto.css の top-lit）
   let revealP = reduced ? 1 : 0;
   const drawReveal = (p) => {
     revealP = p; if (S) S.reveal.p = p;

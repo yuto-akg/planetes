@@ -18,6 +18,7 @@ export async function initScenes({ reduced }) {
     },
     update(v, t) {
       const p = smooth(0, 0.8, hero.p), a = reduced ? 0.6 : t * 0.55;
+      v.sh.material.opacity = 0.3 * (1 - smooth(0.15, 0.5, hero.p));   // 文字が出たら床の影は消す（文字を濁らせない）
       v.tilt.rotation.set(0.1, 0, lerp(-0.2, -0.12, p)); v.tilt.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.0015;
       v.u.root.rotation.y = a; v.u.setHeading(-a + Math.sin(t * 0.5) * 0.5);
       v.look(0, lerp(0.5, 0.42, p), lerp(0.28, 0.265, p), { y: lerp(0.01, -0.1, p), minAspect: 1.05 });
