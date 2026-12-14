@@ -198,9 +198,10 @@ main section a, main section button, main section .journal-track, main section .
 .phone { position: absolute; left: 50%; width: 290px; margin-left: -145px; aspect-ratio: 390 / 844; border-radius: 48px; background: #000; overflow: hidden; box-shadow: 0 0 0 2px #0a0a0b, 0 0 0 5px #48484c; }
 .phone::before { content: ''; position: absolute; left: 50%; top: 9px; width: 84px; height: 24px; margin-left: -42px; border-radius: 99px; background: #0c0c0e; z-index: 1; } .phone img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; }
 .is-pick .phone { bottom: 146px; } .is-start .phone { top: 152px; }
+.is-open.app-tile { grid-column: 1 / -1; height: auto; display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 44px 8%; } .is-open p { margin: 0; font-size: clamp(20px, 2vw, 27px); font-weight: 700; line-height: 1.5; max-width: 15em; word-break: auto-phrase; } .is-open .button { margin-top: 24px; } .is-open img { border-radius: 18px; flex: none; }
 .button { display: inline-block; margin-top: 34px; padding: 15px 26px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 700; text-decoration: none; }
 .button.is-pending { background: transparent; color: var(--sub); border: 1px solid var(--line); cursor: default; }
-@media (max-width: 760px) { .app { grid-template-columns: 1fr; } .app-tile { height: 500px; } .app-tile > p { left: 24px; right: 24px; } .is-live.app-tile { height: 600px; } .is-live.app-tile > p { inset: 32px 24px auto; width: auto; margin: 0; text-align: center; } .is-live.app-tile small { left: 0; right: 0; bottom: 16px; text-align: center; } .phone { width: 240px; margin-left: -120px; border-radius: 40px; } }
+@media (max-width: 760px) { .is-open.app-tile { justify-content: center; padding: 32px 24px; } .is-open :is(p, img) { display: none; } .is-open .button { margin: 0; } .app { grid-template-columns: 1fr; } .app-tile { height: 500px; } .app-tile > p { left: 24px; right: 24px; } .is-live.app-tile { height: 600px; } .is-live.app-tile > p { inset: 32px 24px auto; width: auto; margin: 0; text-align: center; } .is-live.app-tile small { left: 0; right: 0; bottom: 16px; text-align: center; } .phone { width: 240px; margin-left: -120px; border-radius: 40px; } }
 
 /* ---------- series ---------- */
 .series { padding: 16svh 0 0; }

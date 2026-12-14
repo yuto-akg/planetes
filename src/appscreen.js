@@ -2,7 +2,18 @@
 // 数値は PLANETES_Apps_Nav3 の style.css・interface.js から写した。現在地は公開されている場所（中野キャンパス）の仮設定。
 const W = 390, H = 844, TOP = 31, D2R = Math.PI / 180;   // TOP: iPhone の上の安全域ぶん下げる
 const sys = (w, px) => `${w} ${px}px system-ui, "Yu Gothic UI", sans-serif`;
-const DEST = { bearing: 105, text: '105° E', dist: '612.2 m' };
+const DEST = { bearing: 105, dist: '612.2 m' };
+
+// 大きな数字：スマホの正面から目的地まで、時計回りに何度ずれているか
+export function numberPlate(scale = 3) {
+  const w = 240, h = 84, canvas = document.createElement('canvas'); canvas.width = w * scale; canvas.height = h * scale; const g = canvas.getContext('2d', { willReadFrequently: true }); let now = null;
+  g.scale(scale, scale); g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = sys(200, 66.3);
+  const set = (rad) => {   // 数字が変わったときだけ描き直す
+    const n = ((Math.round(rad / D2R) % 360) + 360) % 360; if (n === now) return false; now = n;
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillText(n, w / 2, h / 2); const x = w / 2 + g.measureText(n).width / 2; g.textAlign = 'left'; g.fillText('°', x, h / 2); g.textAlign = 'center'; return true;
+  };
+  return { canvas, w, h, y: 538, set };
+}
 
 export function createAppScreen(scale = 2) {
   const make = () => { const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const g = c.getContext('2d'); g.scale(scale, scale); return [c, g]; };
@@ -20,7 +31,7 @@ export function createAppScreen(scale = 2) {
   b.strokeStyle = '#fff'; b.lineWidth = 1.4; b.lineCap = 'round'; b.save(); b.translate(334, 27); b.scale(22 / 24, 22 / 24);
   for (const [x, y, u, v] of [[3, 7, 21, 7], [3, 17, 21, 17], [8, 4, 8, 10], [16, 14, 16, 20]]) { b.beginPath(); b.moveTo(x, y); b.lineTo(u, v); b.stroke(); } b.restore();
   b.textAlign = 'center'; b.font = sys(650, 17.6); /* 目的地の名前は、あとで setName が入れる */
-  b.font = sys(200, 66.3); b.fillText(DEST.text, 195, 538);
+  /* 大きな数字は、スマホの向きで変わるので numberPlate が描く */
   b.font = sys(400, 16); b.fillText('35°42′25″ N   139°39′33″ E', 195, 596);
   b.font = sys(400, 16.8); b.fillText('中野区、東京都', 195, 623);
   b.font = sys(400, 15.2); const w1 = b.measureText(DEST.dist).width; b.font = sys(400, 13.6); const w2 = b.measureText('球面距離').width, x0 = 195 - (w1 + w2 + 5) / 2;
@@ -47,5 +58,5 @@ export function createAppScreen(scale = 2) {
   const needle = piece(20, 18, (q) => { q.fillStyle = '#ff3b30'; q.beginPath(); q.moveTo(0, -5.65); q.lineTo(6.5, 5.65); q.lineTo(-6.5, 5.65); q.closePath(); q.fill(); });
   const disc = piece(76, 76, (q) => { q.fillStyle = '#1e1e1e'; q.beginPath(); q.arc(0, 0, 36, 0, 7); q.fill(); q.fillStyle = '#b0b0b0'; q.fillRect(-10, -0.5, 20, 1); q.fillRect(-0.5, -10, 1, 20); });
   const front = piece(130, 342, (q) => { q.fillRect(-1.9, -169, 3.8, 60.5); q.fillStyle = '#888'; q.fillRect(-61.5, -0.5, 123, 1); q.fillRect(-0.5, -61.5, 1, 123); });
-  return { base, setName, ring, labels, needle, disc, front, W, H, cy: TOP + 319, needleR: 136, bearing: DEST.bearing * D2R };
+  return { base, setName, ring, labels, needle, disc, front, W, H, cy: TOP + 319, top: TOP, needleR: 136, bearing: DEST.bearing * D2R };
 }

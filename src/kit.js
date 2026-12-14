@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { makePLA, studioEnvironment } from './materials.js';
-import { createAppScreen } from './appscreen.js';
+import { createAppScreen, numberPlate } from './appscreen.js';
 import { buildServo, buildAtom, buildBattery, screw } from './details.js';
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -185,9 +185,11 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     const pt = (W - 0.0045) / app.W, dial = new THREE.Group(); dial.scale.setScalar(pt); dial.position.set(0, (app.H / 2 - app.cy) * pt, D / 2 + 0.00014); g.add(dial);
     const plate = (o, n) => { const m = new THREE.Mesh(o.geo, o.mat); m.renderOrder = n; m.position.z = n * 0.06; dial.add(m); return m; };
     const ring = plate(app.ring, 1), labels = app.labels.map((l) => Object.assign(plate(l, 2), { l })), tri = plate(app.needle, 3), disc = plate(app.disc, 4); plate(app.front, 5);
+    const num = numberPlate(), nt = new THREE.CanvasTexture(num.canvas); nt.colorSpace = THREE.SRGBColorSpace; nt.anisotropy = 8;
+    plate({ geo: new THREE.PlaneGeometry(num.w, num.h), mat: new THREE.MeshBasicMaterial({ map: nt, transparent: true, depthWrite: false, toneMapped: false }) }, 1).position.y = app.cy - app.top - num.y;
     // needle: 画面の上から時計回りに見た目的地の向き（rad）。level: 中央の丸のずれ（pt）
     const draw = (needle, level = [0, 0]) => {
-      const rot = needle - app.bearing; ring.rotation.z = -rot;
+      const rot = needle - app.bearing; ring.rotation.z = -rot; if (num.set(needle)) nt.needsUpdate = true;
       for (const m of labels) { m.position.x = Math.sin(m.l.at + rot) * m.l.r; m.position.y = Math.cos(m.l.at + rot) * m.l.r; }
       tri.position.x = Math.sin(needle) * app.needleR; tri.position.y = Math.cos(needle) * app.needleR; tri.rotation.z = -needle;
       disc.position.x = level[0]; disc.position.y = -level[1];
