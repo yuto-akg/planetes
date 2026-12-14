@@ -50,8 +50,8 @@ figure { margin: 0; } figure img { width: 100%; height: auto; border-radius: 18p
 /* 寄り道の入口：句点と同じ大きさの、くすんだ三角。押せる範囲だけ広い */
 main p { text-wrap: pretty; } .why h3, .duo h3, .octa h3 { word-break: auto-phrase; text-wrap: balance; } .log li img.is-wide { object-fit: contain; background: #262c3a; }
 .nb { white-space: nowrap; }
-.stray { position: relative; display: inline-block; width: .5em; margin-left: .1em; text-decoration: none; cursor: pointer; } .stray i { display: block; width: .36em; height: .32em; background: #77777d; clip-path: polygon(50% 0, 100% 100%, 0 100%); transition: background-color .8s; }
-.stray::after { content: ""; position: absolute; inset: -20px -22px; } .stray:hover i { background: var(--fg); }
+.stray { position: relative; display: inline-block; width: .5em; margin-left: -.06em; text-decoration: none; cursor: pointer; } .stray i { display: block; width: .36em; height: .32em; background: #77777d; clip-path: polygon(50% 0, 100% 100%, 0 100%); transition: background-color .8s; }
+.stray::after { content: ""; position: absolute; inset: -20px -22px; } .stray:hover i { background: #d2d2d7; }
 .alley { border: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0 24px; background: #111113; color: #8f8f95; text-align: center; animation: dusk 1.3s ease both; transition: opacity .6s; } .alley::backdrop { background: none; }
 .alley[open] { display: grid; align-content: center; justify-items: center; gap: 22px; } .alley.is-out { opacity: 0; }
 .alley :is(a, button) { border: 0; background: none; color: inherit; font: 400 17px/1.6 var(--ja); letter-spacing: .12em; text-decoration: none; padding: 12px 20px; cursor: pointer; transition: color .6s; animation: dusk 1.2s .9s ease both; } .alley button { animation-delay: 1.7s; } .alley :is(a, button):hover { color: #e4e4e6; }
