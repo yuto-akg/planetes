@@ -79,7 +79,7 @@ export function initTop({ reduced }) {
     heldAt ||= now;
     return (litAt && now - litAt > 900) || now - heldAt > 2500 ? delta : Math.max(0, end - target);
   };
-  const STEPS = [0.085, 0.195, 0.315, 0.44, 0.575, 0.88], steps = $$('.reveal-cap li');   // 字幕が替わる位置。link-scene.js の動きに合わせる
+  const STEPS = [0.09, 0.195, 0.315, 0.44, 0.575, 0.88], steps = $$('.reveal-cap li');   // 字幕が替わる位置。link-scene.js の動きに合わせる
   let revealP = reduced ? 1 : 0;
   const drawReveal = (p) => {
     revealP = p; if (S) S.reveal.p = p;

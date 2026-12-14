@@ -46,7 +46,7 @@ export function addLinkScene(kit, canvas, { reduced }) {
     },
     update(v, t, dt) {
       const p = reduced ? 1 : link.p, asp = v.camera.aspect;
-      const near = smooth(0, 0.08, p), wide = smooth(0.305, 0.385, p), light = smooth(0.56, 0.62, p), desk = smooth(0.86, 0.91, p);
+      const near = smooth(0.012, 0.085, p), wide = smooth(0.305, 0.385, p), light = smooth(0.56, 0.62, p), desk = smooth(0.86, 0.91, p);
       // スマホは、ずっとゆっくり向きを変えている。はじめはカメラも一緒に回るので、画面の中だけが動いて見える
       const amp = lerp(lerp(1.7, 0.3, wide), 1, desk), a = reduced ? 0.5 : amp * (Math.sin(t * 0.75) * 0.5 + Math.sin(t * 0.31) * 0.2) + 0.3 * wide * (1 - desk);
       const px = -0.066 * wide, mx = 0.062, yaw = a - Math.PI * 2 * (1 - smooth(0.6, 0.87, p));   // 組み立てながら 1 回転
@@ -102,7 +102,8 @@ export function addLinkScene(kit, canvas, { reduced }) {
       v.sh.material.opacity = smooth(0.59, 0.64, p);
 
       // カメラ：文字盤のアップ → スマホ全体 → 机の上から見る目へ
-      const d0 = 0.061 / (0.4987 * asp), d1 = Math.max(0.42, 0.1 / (0.4987 * asp)), d2 = 0.47 * Math.max(1, 1.5 / asp), off = 0.0124 * (1 - near);
+      // はじめは、白い棒の途中で画面の上端を切る。上の白いページから、棒がのびているように見える
+      const seen = asp > 1 ? 0.069 : 0.061, PT = 0.067 / W, d0 = seen / (0.4987 * asp), d1 = Math.max(0.42, 0.1 / (0.4987 * asp)), d2 = 0.47 * Math.max(1, 1.5 / asp), off = ((H / 2 - 350 + 150) * PT - seen / asp / 2) * (1 - near);
       v.look(a * (1 - wide) - 0.14 * wide, lerp(1.56, 0.8, wide), wide > 0 ? lerp(d1, d2, wide) : d0 * (d1 / d0) ** near,
         { target: [-off * Math.sin(a), lerp(-0.0125, 0.006 * (1 - desk) - 0.006, wide), -off * Math.cos(a)], y: 0.075 * near, minAspect: 0.01 });
       at.set(mx, ay, 0);
