@@ -72,6 +72,16 @@ export async function initScenes({ reduced }) {
       v.look(0, lerp(0.16, 1.12, up), lerp(0.26, 0.235, up), { y: 0.03 });
     },
   }));
+  // アプリの紹介：寝ていたスマホが、スクロールで起き上がって正面を向く
+  if ($('#gl-app')) kit.addView({
+    canvas: $('#gl-app'),
+    init(v) { v.ph = kit.makePhone(); v.group.add(v.ph.root); v.ph.glass.material = v.ph.glass.material.clone(); v.ph.glass.material.opacity = 0.14; },
+    update(v, t) {
+      const b = v.canvas.getBoundingClientRect(), up = reduced ? 1 : smooth(0.95, 0.35, (b.top + b.height / 2) / innerHeight), side = v.camera.aspect > 1.2;
+      v.ph.draw(reduced ? 0.6 : Math.sin(t * 0.6) * 0.9 + Math.sin(t * 1.5) * 0.12);
+      v.ph.root.rotation.set(-0.95 * (1 - up), (side ? -0.34 : 0) * up - 0.5 * (1 - up), 0); v.look(0, 0, side ? 0.36 : 0.4, { x: side ? 0.2 : 0, y: side ? 0 : 0.07, minAspect: 0.5 });
+    },
+  });
   // 2. アプリ：画面が動いている様子
   hl.push(kit.addView({
     canvas: $('#gl-hl-app'),

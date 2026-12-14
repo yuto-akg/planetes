@@ -157,7 +157,7 @@ main section .hl-ctl button, main section .cl button, main section .cl a { point
 .bar.is-clear:not(:has(.is-open)) { --sub: var(--fg); }   /* 光の途中でも小さい文字が埋もれないように */
 
 /* アプリの針と、本物の針：字幕が 1 つずつ入れ替わり、最後に見出しが出る */
-.reveal { height: 800svh; position: relative; }
+.reveal { height: 1040svh; position: relative; }
 .reveal-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .reveal-pin::before { content: ''; position: absolute; inset: 0; background: #000; opacity: calc(1 - var(--k, 0)); }
 .reveal canvas { position: absolute; inset: 0; }

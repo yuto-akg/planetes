@@ -81,14 +81,16 @@ export function initTop({ reduced }) {
   };
   const STEPS = [0.09, 0.195, 0.315, 0.475, 0.575, 0.88], steps = $$('.reveal-cap li');   // 字幕が替わる位置。link-scene.js の動きに合わせる
   let revealP = reduced ? 1 : 0;
+  // スクロールの量（画面の高さ何枚分か）→ 場面の進み具合。組み立て（0.565〜0.87）だけ、ほかの約 2 倍ゆっくり進める
+  const RUN = 9.4, pace = (s) => { const x = s * RUN; return x < 3.955 ? x / 7 : x < 8.49 ? 0.565 + (x - 3.955) / 4.535 * 0.305 : Math.min(1, 0.87 + (x - 8.49) / 7); };
   const drawReveal = (p) => {
     revealP = p; if (S) S.reveal.p = p;
     const el = $('#reveal'), now = STEPS.findLastIndex((s) => p >= s); el.style.setProperty('--k', clamp01((p - 0.56) / 0.06)); el.classList.toggle('is-light', p > 0.59);
     steps.forEach((li, i) => li.classList.toggle('is-on', i === now)); el.classList.toggle('is-end', now === steps.length - 1);
   };
   drawReveal(revealP);
-  if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top 26px', end: () => `+=${innerHeight * 7 * 0.59}`, onToggle: (st) => { linkDark = st.isActive; bar.classList.toggle('on-black', linkDark || !!dark); } });
-  if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top top', end: 'bottom bottom', onUpdate: (st) => drawReveal(st.progress), onRefresh: (st) => drawReveal(st.progress) });
+  if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top 26px', end: () => `+=${innerHeight * 4.33}`, onToggle: (st) => { linkDark = st.isActive; bar.classList.toggle('on-black', linkDark || !!dark); } });
+  if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top top', end: 'bottom bottom', onUpdate: (st) => drawReveal(pace(st.progress)), onRefresh: (st) => drawReveal(pace(st.progress)) });
   if (!reduced) ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom bottom', onUpdate: (st) => onHero(st.progress), onRefresh: (st) => onHero(st.progress) });
   else night(false);
 

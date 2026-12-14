@@ -120,42 +120,35 @@
     <article><video src="./gallery/turn-black.mp4" poster="./gallery/turn-black.webp" width="600" height="600" muted loop playsinline preload="none" aria-label="外装のついた Mark 1 の文字盤が回る動画"></video>
       <h2 data-en="December 8.<br>Turning with the shell on.">12月8日、<br>外装をつけて回った。</h2>
       <p data-en="The battery, microcontroller, servo and gears all fit inside one box.">電池、マイコン、サーボ、歯車が、1つの箱に収まりました。</p></article>
-    <a class="button" href="./gallery" data-en="See more in the gallery">ギャラリーで、写真と動画を見る</a>
+    <a class="button" href="./gallery" lang="en" data-tja="ギャラリーで、写真と動画を見る">Gallery</a>
     <p class="real-note" data-en="Full-circle linkage with the PLANETES app is still being tested.">PLANETES アプリとの全方位の連動は、まだテスト中です。</p>
   </section>
 
   <!-- 本人の言葉。チャットのように、1 つずつ届く -->
   <section class="chat band" id="chat" aria-label="作った人への質問">
     <div class="chat-pin"><ol>
-      <li class="q"><p data-en="When did you feel you’d done it?">できた、と思ったのはいつですか？</p></li>
-      <li class="a"><p data-en="When the gears turned, maybe?">歯車が回った時かな？</p></li>
-      <li class="a"><p data-en="No, when I thought, “this is going to work.”">いや、これはいけるって思ったときかな。</p></li>
-      <li class="a"><p data-en="When it turned all 360°: wow. I can actually do this. Almost there. It’s going to work!">360°回った時に、凄い。こんなことできるんだ。あと少しだ。いける！って思った。</p></li>
-      <li class="q"><p data-en="So, is it finished?">では、これで完成ですか？</p></li>
-      <li class="a"><p data-en="Not even close. More, more, more!!">まだ全然。もっともっともっと！！</p></li>
+      <li class="q"><p data-en="While making this piece, when did you feel you had “done it”?">今回の作品を制作するにあたって、“できた”と感じたのはいつですか？</p></li>
+      <li class="a"><p data-en="When the gears turned, maybe…?">歯車が回った時でしょうか、、、？</p></li>
+      <li class="a"><p data-en="No. When the gears turned, it was less “I did it” and more “this can work.”">いや、歯車が回った時は、できたというよりは“いける”と思った感じがします。</p></li>
+      <li class="a"><p data-en="Um… when it turned all 360°: wow! I can actually do this. Almost there. Almost there, and it’s going to work.">えっと、、360°回った時に、凄い！こんなことできるんだ。あと少しだ。あと少しで、“いける”って感じました。</p></li>
+      <li class="q"><p data-en="Then, once again, when did you feel you had done it?">そうすると、改めて、“できた”と感じたのはいつになるのでしょうか。</p></li>
+      <li class="q"><p data-en="May we take it that this piece is now complete?">今回の作品は、こちらで完成ということでよろしいのでしょうか。</p></li>
+      <li class="a"><p data-en="Well… maybe I don’t feel I’ve done it yet. It’s unfinished, and it starts from here. I want to go further, and further, and further.">そうですね、、できたと感じてはいないのかもしれません。まだ未完成で、これからです。もっともっともっと進んでいきたいと思います。</p></li>
     </ol></div>
   </section>
 
   <!-- APP -->
-  <section class="app" id="app">
-    <div class="phone" aria-hidden="true">
-      <div class="phone-screen">
-        <div class="phone-logo"><span>P</span><span>L</span><span>A</span><span>N</span><span>E</span><span>T</span><span>E</span><span>S</span></div>
-        <div class="phone-dial"><i></i></div>
-        <p class="phone-tap">Tap to start</p>
-      </div>
-    </div>
-    <div class="app-text">
-      <h2 lang="en" data-tja="PLANETES アプリ">PLANETES App</h2>
-      <p data-en="Save the places you want to go, then pick one. The compass on the screen points the way. It opens in Safari on iPhone, so there’s nothing to install.">行きたい場所を登録して、選ぶだけ。画面のコンパスが、目的地の方角を指します。iPhone の Safari で開けるので、インストールはいりません。</p>
-      <a class="button is-pending" id="app-link" aria-disabled="true" data-en="The app is on its way">アプリは公開準備中です</a>
-    </div>
+  <section class="app band" id="app" aria-labelledby="app-title">
+    <div class="app-head"><img src="./img/app-icon.svg" alt="" width="104" height="104"><h2 id="app-title" lang="en" data-tja="PLANETES アプリ">PLANETES App</h2></div>
+    <div class="app-tile is-live"><p data-en="The compass on the screen points the way.">画面のコンパスが、目的地の方角を指します。</p><canvas class="view" id="gl-app" role="img" aria-label="スマホを回しても、赤い三角が目的地の方角を指しつづけるコンパスの画面"></canvas><small data-en="Recreated app screen, simulated motion">アプリの画面を再現。動きはイメージです</small></div>
+    <div class="app-tile is-pick"><div class="phone"><img src="./img/app-pick.webp" alt="アプリの、目的地を選ぶ画面" loading="lazy" width="780" height="1594"></div><p data-en="Save the places you want to go, then pick one.">行きたい場所を登録して、選ぶだけ。</p></div>
+    <div class="app-tile is-start"><p data-en="It opens in Safari on iPhone, so there’s nothing to install.">iPhone の Safari で開けるので、インストールはいりません。</p><div class="phone"><img src="./img/app-start.webp" alt="アプリの、はじめの画面" loading="lazy" width="780" height="1594"></div></div>
   </section>
 
   <!-- PLANETES のページへ -->
   <section class="more band" id="more" aria-label="PLANETES のページへ">
-    <a class="more-card tile" href="./#marks"><h2 data-en="Explore all Marks.">ほかの Mark</h2><p data-en="From Mark 0 to ideas not made yet.">Mark 0 と、構想中の Mark</p><img src="./img/story/mark1-top.webp" alt="真上から見た Mark 1。黒い文字盤に赤い三角" loading="lazy" width="1000" height="1000"></a>
-    <a class="more-card tile" href="./#story"><h2 data-en="Why we made it.">PLANETES ができるまで</h2><p data-en="It started with one drawing.">スケッチから Mark 1 まで</p><img src="./img/story/octa-drawing.webp" alt="手書きのポスターに描かれた、八角形のコンパス" loading="lazy" width="1000" height="1000"></a>
+    <a class="more-card tile" href="./#marks"><div><h2 data-en="Explore all Marks.">ほかの Mark</h2><p data-en="From Mark 0 to ideas not made yet.">Mark 0 と、構想中の Mark</p></div><img src="./img/mark1-cut.webp" alt="Mark 1" loading="lazy" width="900" height="900"></a>
+    <a class="more-card tile" href="./#story"><div><h2 data-en="Why we made it.">PLANETES が<br>できるまで</h2><p data-en="It started with one drawing.">スケッチから Mark 1 まで</p></div><img class="is-drawing" src="./img/story/octa-drawing.webp" alt="手書きのポスターに描かれた、八角形のコンパス" loading="lazy" width="1000" height="1000"></a>
   </section>
 
   <!-- 最後 -->

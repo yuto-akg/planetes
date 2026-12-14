@@ -42,8 +42,8 @@ export function addLinkScene(kit, canvas, { reduced }) {
       const p = reduced ? 1 : link.p, asp = v.camera.aspect;
       const near = smooth(0.012, 0.085, p), wide = smooth(0.305, 0.385, p), light = smooth(0.56, 0.62, p), desk = smooth(0.86, 0.91, p);
       // スマホは、ずっとゆっくり向きを変えている。はじめはカメラも一緒に回るので、画面の中だけが動いて見える
-      const amp = lerp(lerp(1.7, 0.3, wide), 1, desk), a = reduced ? 0.5 : amp * (Math.sin(t * 0.75) * 0.5 + Math.sin(t * 0.31) * 0.2) + 0.3 * wide * (1 - desk);
-      const px = -0.066 * wide, mx = 0.062, yaw = a - Math.PI * 2 * (1 - smooth(0.6, 0.87, p));   // 組み立てながら 1 回転
+      const amp = lerp(lerp(lerp(1.7, 0.3, wide), 0.06, light), 1, desk), a = reduced ? 0.5 : amp * (Math.sin(t * 0.75) * 0.5 + Math.sin(t * 0.31) * 0.2) + 0.3 * wide * (1 - desk);
+      const px = -0.066 * wide, mx = 0.062, yaw = lerp(0.3, a, desk);   // 組み立てのあいだは、向きを止めて見せる
       v.flat.position.set(px, -0.0172, 0); v.pg.position.set(px, -0.0217, 0); v.u.root.position.x = v.sh.position.x = mx;
       v.flat.rotation.y = v.pg.rotation.y = a; v.u.root.rotation.y = yaw; v.ph.draw(a); v.ph.glass.material.opacity = 0.32 * wide; v.ps.visible = light > 0;
       v.h = p < 0.9 ? -yaw + 2.4 * (1 - smooth(0.84, 0.9, p)) : angDamp(v.h, -a, reduced ? 60 : 9, dt); v.u.setHeading(v.h);
