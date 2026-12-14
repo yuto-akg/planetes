@@ -23,11 +23,11 @@ const WIDE_MID = 0.133;
 
 const BODY = {
   black: { color: 0x1c1d1d, envMapIntensity: 1.5, roughness: 0.6, coat: 0.45, topCoat: 0.08, sideCoat: 1.35, topDark: 0.6, topRough: 0.24 },
-  white: { color: 0xf6f6f3, roughness: 0.95, coat: 0, topDark: 0.96, topRough: 0, hatch: 0.35, layer: 0.1, density: 0, gain: 1.32 },   // 実物の白い PLA（IMG_6644〜6648）：ほぼ純白、つやなし
+  white: { color: 0xf8f3e3, roughness: 0.95, coat: 0, topDark: 0.96, topRough: 0, hatch: 0.35, layer: 0.1, density: 0, gain: 1.68 },   // 実物の白い PLA（IMG_6644〜6648）：温かみのあるオフホワイト、つやなし
 };
 const DIAL = {
   black: { color: 0x070707, roughness: 0.75, plate: 1, density: 0, coat: 0.08, coatRoughness: 0.6, envMapIntensity: 0.32 },
-  white: { color: 0xf6f6f3, roughness: 0.9, plate: 1, density: 0, gain: 1.25 },
+  white: { color: 0xf8f3e3, roughness: 0.9, plate: 1, density: 0, gain: 1.56 },
 };
 
 export async function createKit({ maxDpr = 1.75 } = {}) {
