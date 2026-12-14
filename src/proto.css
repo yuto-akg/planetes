@@ -171,9 +171,10 @@ main section .hl-ctl button, main section .cl button, main section .cl a { point
 @media (min-width: 900px) { .reveal-cap br { display: none; } }
 
 /* 最後 */
-.ending { padding: 16svh 0 0; text-align: center; }
-.ending h2 { font: 600 clamp(38px, 6vw, 88px)/1.05 var(--latin); letter-spacing: -.03em; margin: 0; }
-.ending canvas { height: 66svh; }
+/* いちばん下まで送ったとき、見出し・本体・黒い帯が 1 画面に収まる */
+.ending { --foot: 60px; margin-top: 12svh; height: calc(100svh - var(--foot)); min-height: 440px; padding: calc(52px + 5svh) 0 0; display: grid; grid-template-rows: auto minmax(0, 1fr); text-align: center; }
+.ending h2 { font: 600 clamp(38px, min(6.4vw, 12svh), 150px)/1.05 var(--latin); letter-spacing: -.03em; margin: 0; }
+.ending canvas { height: 100%; }
 
 /* 未定の区切り */
 .tbd { margin: 4svh auto 0; width: min(var(--max), 100% - 2 * var(--gut)); padding: 26px 0 0; border-top: 2px dashed #b4b4bb; color: var(--sub); font-size: 15px; }

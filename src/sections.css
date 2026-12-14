@@ -1,5 +1,6 @@
 /* Mark 1：方向だけ・本物の針のあとに続く場面 */
-.mod { padding: 14svh var(--gut) 6svh; max-width: calc(var(--max) + 2 * var(--gut)); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(20px, 4vw, 64px); align-items: center; }
+.mod { height: 280svh; }
+.mod-pin { position: sticky; top: 0; height: 100svh; padding: 52px var(--gut) 0; max-width: calc(var(--max) + 2 * var(--gut)); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(20px, 4vw, 64px); align-items: center; }
 .mod h2, .gear h2, .more h2, .real h2 { margin: 0; font: 700 clamp(27px, 3.4vw, 50px)/1.35 var(--ja); letter-spacing: -.01em; }
 :is(.mod, .gear, .more, .real) h2[lang="en"] { font-family: var(--latin); font-weight: 600; line-height: 1.08; letter-spacing: -.025em; }
 .mod p { margin-top: 24px; color: var(--sub); max-width: 27em; }
@@ -36,7 +37,7 @@
 .more-card .is-drawing { object-fit: cover; filter: grayscale(.4) brightness(1.04) contrast(1.35); mix-blend-mode: multiply; -webkit-mask: radial-gradient(closest-side, #000 62%, transparent); mask: radial-gradient(closest-side, #000 62%, transparent); }
 @media (min-width: 761px) { .gear h2 br { display: none; } }
 @media (max-width: 760px) {
-  .mod { grid-template-columns: 1fr; padding-top: 10svh; } .mod canvas { height: 56svh; } .more, .real { grid-template-columns: 1fr; } .real { max-width: 420px; } .more-card { height: 200px; padding: 0 18px 0 26px; }
+  .mod-pin { grid-template-columns: 1fr; align-content: center; gap: 8px; } .mod canvas { height: 54svh; } .more, .real { grid-template-columns: 1fr; } .real { max-width: 420px; } .more-card { height: 200px; padding: 0 18px 0 26px; }
   .gear-more { grid-template-columns: 1fr 1fr; } .gear-num { width: 50%; bottom: 15svh; } .gear-num.is-servo { left: 0; } .gear-num.is-dial { right: 0; } .gear-more .specs > div { grid-column: span 1; padding: 22px 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .gear-run { height: 100svh; } }
+@media (prefers-reduced-motion: reduce) { .gear-run, .mod { height: 100svh; } }

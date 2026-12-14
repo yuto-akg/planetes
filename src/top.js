@@ -10,9 +10,7 @@ const clamp01 = gsap.utils.clamp(0, 1);
 
 const COLOR = { black: ['黒', 'Black'], white: ['白', 'White'] };
 // カラーの最後の一文：選んだ色に合わせて変える
-const colorNow = (b, d) => (b === d
-  ? [`こちらは、${COLOR[b][0]}と${COLOR[d][0]}です。`, `This one is ${b} on ${d}.`]
-  : [`こちらは、${COLOR[b][0]}いボディに${COLOR[d][0]}い文字盤です。`, `This one has a ${b} body and a ${d} dial.`]);
+const colorNow = (b, d) => [`こちらは、${COLOR[b][0]}いボディに${COLOR[d][0]}い文字盤です。`, `This one has a ${b} body and a ${d} dial.`];
 // 部品名（日・英）と一言（日・英）
 const PART_NOTE = {
   Shell: ['外装', 'Shell', '75.5 mm の八角形。外装だけ外せます。', 'A 75.5 mm octagon that lifts off on its own.'],
@@ -95,6 +93,9 @@ export function initTop({ reduced }) {
   else night(false);
 
   // ---- しくみ：スクロールに合わせてサーボと文字盤が回る ----
+  // 外装の取り替え：画面を止めて、スクロールに合わせて進める
+  let modP = 0; const onMod = (st) => { modP = st.progress; if (S) S.mod.p = modP; };
+  if (!reduced) ScrollTrigger.create({ trigger: '.mod', start: 'top top', end: 'bottom bottom', onUpdate: onMod, onRefresh: onMod });
   let gearP = reduced ? 1 : 0; const gearS = $('#gear-s'), gearD = $('#gear-d');
   const drawGear = (turn) => { gearS.textContent = Math.round(turn * 108); gearD.textContent = Math.round(turn * 360); };
   if (!reduced) ScrollTrigger.create({ trigger: '.gear-run', start: 'top top', end: 'bottom bottom', onUpdate: (st) => { gearP = st.progress; if (S) S.gear.p = gearP; }, onRefresh: (st) => { gearP = st.progress; if (S) S.gear.p = gearP; } });
@@ -146,7 +147,7 @@ export function initTop({ reduced }) {
   }));
   select('size');
 
-  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; s.gear.onDraw = drawGear; s.gear.p = gearP; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready');
+  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; s.gear.onDraw = drawGear; s.gear.p = gearP; s.mod.p = modP; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready');
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('size')) import('./tune.js').then((m) => m.tuneWord(word, top)); })
     .catch((e) => { console.error('[PLANETES] 3D failed', e); top.classList.add('is-flat'); night(false); ScrollTrigger.refresh(); });   // 3D が使えないときは、明るい画面に文字だけを出す
   return { holdTop };

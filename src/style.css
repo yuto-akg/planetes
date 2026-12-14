@@ -240,9 +240,9 @@ main section a, main section button, main section .journal-track, main section .
 @media (max-width: 760px) { .research-cols { grid-template-columns: 1fr; gap: 24px; } }
 
 /* ---------- footer（常に黒） ---------- */
-.foot { padding: 72px var(--gut) 88px; text-align: center; color: #a1a1a6; font-size: 14px; background: #000; }
-.foot-logo { font: 600 20px/1 var(--latin); letter-spacing: .3em; color: #f5f5f7; margin-bottom: 16px; }
-.foot-small { margin-top: 8px; font-size: 12px; }
+.foot { height: 60px; padding: 0 var(--gut); display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #a1a1a6; background: #000; }
+.foot-logo { margin: 0; font: 600 14px/1 var(--latin); letter-spacing: .2em; color: #f5f5f7; }
+.foot-small { margin: 0; font-size: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .film { height: auto; } .film-pin { position: static; height: auto; row-gap: 20px; }

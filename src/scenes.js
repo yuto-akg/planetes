@@ -124,16 +124,17 @@ export async function initScenes({ reduced }) {
   const reveal = addLinkScene(kit, $('#gl-reveal'), { reduced });
 
   // ---- 組み替え：浮き上がって分かれ、中身だけを残して外の色が入れ替わる ----
-  const SKIN = ['Shell', 'Dial', 'Base', 'Lid', 'SectorP'], MIX = [['black', 'black'], ['white', 'black'], ['white', 'white'], ['black', 'white']];
+  const SKIN = ['Shell', 'Dial', 'Base', 'Lid', 'SectorP'], mod = { p: 0 };
   kit.addView({
     canvas: $('#gl-mod'),
-    init(v) { v.u = kit.makeUnit({ full: true, own: true }); v.group.add(v.u.root); v.sh = kit.makeShadow(); v.sh.material = v.sh.material.clone(); v.sh.position.y = -0.0217; v.group.add(v.sh); v.mix = 0; },
-    update(v, t) {
-      const L = 6.4, q = reduced ? 0 : t % L, i = reduced ? 1 : Math.floor(t / L + 0.5) % MIX.length;   // 見えなくなった真ん中で色を替える
-      if (v.mix !== i) { v.mix = i; v.u.setColors(...MIX[i]); }
-      const open = smooth(0.9, 2.5, q) * (1 - smooth(4, 5.6, q)), f = 1 - smooth(2.4, 3.05, q) * (1 - smooth(3.35, 4, q));
+    init(v) { v.u = kit.makeUnit({ full: true, own: true }); v.group.add(v.u.root); v.sh = kit.makeShadow(); v.sh.material = v.sh.material.clone(); v.sh.position.y = -0.0217; v.group.add(v.sh); v.k = 0; v.white = null; },
+    update(v, t, dt) {
+      // スクロールで、分かれる → 見えなくなったところで色が替わる → 白い外装で閉じる
+      const p = v.k = reduced ? 1 : damp(v.k, mod.p, 9, dt), white = p > 0.5;
+      if (v.white !== white) { v.white = white; v.u.setColors(white ? 'white' : 'black', 'black'); }
+      const open = smooth(0.06, 0.38, p) * (1 - smooth(0.62, 0.92, p)), f = 1 - smooth(0.4, 0.49, p) * (1 - smooth(0.51, 0.6, p));
       v.u.setExplode(open * 0.62); for (const n of SKIN) v.u.setFade(n, f);
-      v.u.root.rotation.y = reduced ? 0.4 : 0.4 + t / L * TAU / 2; v.u.setHeading(reduced ? 0.6 : Math.sin(t * 0.7) * 0.9);
+      v.u.root.rotation.y = 0.4 + p * TAU / 2 + (reduced ? 0 : Math.sin(t * 0.4) * 0.05); v.u.setHeading(-p * TAU / 2 + (reduced ? 0.6 : Math.sin(t * 0.7) * 0.9));   // 本体が回っても、三角は見える側に残す
       v.sh.material.opacity = 1 - clamp(open * 3); v.look(0, lerp(0.42, 0.2, open), lerp(0.3, 0.45, open), { minAspect: 0.95 });
     },
   });
@@ -240,7 +241,7 @@ export async function initScenes({ reduced }) {
   };
 
   return {
-    kit, hero, hl, reveal, gear,
+    kit, hero, hl, reveal, gear, mod,
     closer: {
       go(state) { C.state = state; C.part = null; spin.home(); },
       colors(body, dial) { C.pend = [body, dial]; C.flip = 0; spin.home(); },
