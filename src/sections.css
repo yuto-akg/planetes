@@ -19,7 +19,7 @@
 .real video { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--r); } .real h2 { font-size: clamp(24px, 2.7vw, 38px); margin-top: 26px; } .real p { margin: 12px 0 0; color: var(--sub); } .real .real-note { grid-column: 1 / -1; margin: -24px 0 0; text-align: center; font-size: 13px; } .real .button { grid-column: 1 / -1; justify-self: center; margin: 0; }
 
 /* チャット：質問は左、本人の返事は右 */
-.chat { padding: 16svh 0 8svh; max-width: 680px; } .chat ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.chat { max-width: 680px; } .chat.is-live { height: 380svh; } .chat-pin { display: grid; align-content: center; min-height: 100svh; padding: 60px 0 16px; } .is-live .chat-pin { position: sticky; top: 0; } .chat ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .chat li { position: relative; max-width: 84%; justify-self: start; } .chat .a { justify-self: end; } .chat .a + .q, .chat .q + .a { margin-top: 18px; }
 .chat p { margin: 0; padding: 14px 20px; border-radius: 24px 24px 24px 6px; background: var(--tile); font-size: clamp(16px, 1.45vw, 19px); line-height: 1.7; font-weight: 500; word-break: auto-phrase; } .chat .a p { border-radius: 24px 24px 6px 24px; background: #1d1d1f; color: #f5f5f7; }
 .chat.is-live p { visibility: hidden; opacity: 0; transform: translateY(10px) scale(.97); transform-origin: 0 100%; } .chat.is-live .a p { transform-origin: 100% 100%; }

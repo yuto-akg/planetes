@@ -2,7 +2,7 @@
 // 数値は PLANETES_Apps_Nav3 の style.css・interface.js から写した。現在地は公開されている場所（中野キャンパス）の仮設定。
 const W = 390, H = 844, TOP = 31, D2R = Math.PI / 180;   // TOP: iPhone の上の安全域ぶん下げる
 const sys = (w, px) => `${w} ${px}px system-ui, "Yu Gothic UI", sans-serif`;
-const DEST = { name: '中野駅', bearing: 105, text: '105° E', dist: '612.2 m' };
+const DEST = { bearing: 105, text: '105° E', dist: '612.2 m' };
 
 export function createAppScreen(scale = 2) {
   const make = () => { const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const g = c.getContext('2d'); g.scale(scale, scale); return [c, g]; };
@@ -19,13 +19,18 @@ export function createAppScreen(scale = 2) {
   b.textAlign = 'left'; b.font = sys(700, 14.08); b.letterSpacing = '3.1px'; b.fillText('PLANETES', 24, 39); b.letterSpacing = '0px';
   b.strokeStyle = '#fff'; b.lineWidth = 1.4; b.lineCap = 'round'; b.save(); b.translate(334, 27); b.scale(22 / 24, 22 / 24);
   for (const [x, y, u, v] of [[3, 7, 21, 7], [3, 17, 21, 17], [8, 4, 8, 10], [16, 14, 16, 20]]) { b.beginPath(); b.moveTo(x, y); b.lineTo(u, v); b.stroke(); } b.restore();
-  b.textAlign = 'center'; b.font = sys(650, 17.6); b.fillText(DEST.name, 186, 104);
-  b.strokeStyle = '#a1a1a8'; b.lineWidth = 1.5; b.lineCap = 'butt'; b.beginPath(); b.moveTo(222, 101); b.lineTo(227, 106); b.lineTo(232, 101); b.stroke();
+  b.textAlign = 'center'; b.font = sys(650, 17.6); /* 目的地の名前は、あとで setName が入れる */
   b.font = sys(200, 66.3); b.fillText(DEST.text, 195, 538);
   b.font = sys(400, 16); b.fillText('35°42′25″ N   139°39′33″ E', 195, 596);
   b.font = sys(400, 16.8); b.fillText('中野区、東京都', 195, 623);
   b.font = sys(400, 15.2); const w1 = b.measureText(DEST.dist).width; b.font = sys(400, 13.6); const w2 = b.measureText('球面距離').width, x0 = 195 - (w1 + w2 + 5) / 2;
   b.textAlign = 'left'; b.font = sys(400, 15.2); b.fillText(DEST.dist, x0, 650); b.fillStyle = '#a1a1a8'; b.font = sys(400, 13.6); b.fillText('球面距離', x0 + w1 + 5, 650);
+
+  const setName = (name) => {
+    b.fillStyle = '#000'; b.fillRect(90, 88, 210, 32); b.fillStyle = '#fff'; b.textAlign = 'center'; b.textBaseline = 'middle'; b.font = sys(650, 17.6); b.fillText(name, 186, 104);
+    const x = 186 + b.measureText(name).width / 2 + 9; b.strokeStyle = '#a1a1a8'; b.lineWidth = 1.5; b.lineCap = 'butt'; b.beginPath(); b.moveTo(x, 101); b.lineTo(x + 5, 106); b.lineTo(x + 10, 101); b.stroke();
+  };
+  setName('目的地');
 
   // ---- 動くものは別々の絵にしておき、3D 側で板として動かす（毎コマ描き直さないので軽い） ----
   const K = 342 / 360;
@@ -42,5 +47,5 @@ export function createAppScreen(scale = 2) {
   const needle = piece(20, 18, (q) => { q.fillStyle = '#ff3b30'; q.beginPath(); q.moveTo(0, -5.65); q.lineTo(6.5, 5.65); q.lineTo(-6.5, 5.65); q.closePath(); q.fill(); });
   const disc = piece(76, 76, (q) => { q.fillStyle = '#1e1e1e'; q.beginPath(); q.arc(0, 0, 36, 0, 7); q.fill(); q.fillStyle = '#b0b0b0'; q.fillRect(-10, -0.5, 20, 1); q.fillRect(-0.5, -10, 1, 20); });
   const front = piece(130, 342, (q) => { q.fillRect(-1.9, -169, 3.8, 60.5); q.fillStyle = '#888'; q.fillRect(-61.5, -0.5, 123, 1); q.fillRect(-0.5, -61.5, 1, 123); });
-  return { base, ring, labels, needle, disc, front, W, H, cy: TOP + 319, needleR: 136, bearing: DEST.bearing * D2R };
+  return { base, setName, ring, labels, needle, disc, front, W, H, cy: TOP + 319, needleR: 136, bearing: DEST.bearing * D2R };
 }

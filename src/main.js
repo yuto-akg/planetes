@@ -19,7 +19,7 @@ playChat({ reduced });
 // アプリの紹介に入ったら、ページ全体を暗い面に切り替える（MacBook Pro のページのように）
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 ScrollTrigger.create({
-  trigger: '#app', start: 'top 55%', end: 'bottom 45%',
+  trigger: '#app', start: 'top 22%', end: 'bottom 45%',
   onToggle: (st) => {
     document.documentElement.classList.toggle('is-dark', st.isActive);
     themeMeta?.setAttribute('content', st.isActive ? '#000000' : '#f5f5f7');

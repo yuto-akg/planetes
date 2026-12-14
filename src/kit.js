@@ -156,7 +156,8 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
   function loadApp() {
     const a = createAppScreen(3), tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
     const part = (o) => ({ ...o, geo: new THREE.PlaneGeometry(o.w, o.h), mat: new THREE.MeshBasicMaterial({ map: tex(o.canvas), transparent: true, depthWrite: false, toneMapped: false }) });
-    return { ...a, base: tex(a.base), ring: part(a.ring), labels: a.labels.map(part), needle: part(a.needle), disc: part(a.disc), front: part(a.front) };
+    const base = tex(a.base), name = () => { a.setName(document.documentElement.lang === 'en' ? 'Destination' : '目的地'); base.needsUpdate = true; }; name(); document.addEventListener('langchange', name);
+    return { ...a, base, ring: part(a.ring), labels: a.labels.map(part), needle: part(a.needle), disc: part(a.disc), front: part(a.front) };
   }
 
   // スマホ（画面はアプリのメイン画面を再現）

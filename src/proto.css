@@ -35,16 +35,17 @@
 /* 合わせた項目だけ濃く、ほかは薄く。ロゴも同じ（押せることが伝わるように）。今いる場所は濃いまま */
 .bar { --dim: #a1a1a6; } .bar.on-black { --dim: #6e6e73; }
 .bar-logo, .bar-mark > button { transition: color .2s; } .bar [aria-current] { color: var(--fg); }
-.bar:has(.is-open) :is(.bar-logo, .bar-nav > a) { color: var(--dim); }
+.bar:has(.is-open) :is(.bar-logo, .bar-nav > a, .lang-btn) { color: var(--dim); }
+.bar:has(.lang-btn[aria-expanded="true"]) :is(.bar-logo, .bar-nav > a, .bar-mark > button) { color: var(--dim); }
 @media (hover: hover) {
-  .bar:has(.bar-logo:hover, .bar-nav > a:hover, .bar-mark > button:hover) :is(.bar-logo, .bar-nav > a, .bar-mark > button) { color: var(--dim); }
-  .bar:has(.bar-logo:hover, .bar-nav > a:hover, .bar-mark > button:hover) :is(.bar-logo, .bar-nav > a, .bar-mark > button):hover { color: var(--fg); }
+  .bar:has(.bar-logo:hover, .bar-nav > a:hover, .bar-mark > button:hover, .lang-btn:hover) :is(.bar-logo, .bar-nav > a, .bar-mark > button, .lang-btn) { color: var(--dim); }
+  .bar:has(.bar-logo:hover, .bar-nav > a:hover, .bar-mark > button:hover, .lang-btn:hover) :is(.bar-logo, .bar-nav > a, .bar-mark > button, .lang-btn):hover { color: var(--fg); }
 }
 :is(.bar-logo, .bar-nav > a):active { opacity: .5; } .bar-logo { padding: 18px 12px 18px 0; }
 /* 言語：見出しと文章を別々に選ぶ。選んでいるほうを塗りつぶす */
 .lang { position: relative; justify-self: end; }
-.lang-btn { display: flex; align-items: center; gap: 7px; border: 0; background: none; padding: 14px 0 14px 12px; color: var(--sub); font: 500 14px/1 var(--latin); cursor: pointer; transition: color .2s; }
-.lang-btn:hover, .lang-btn[aria-expanded="true"] { color: var(--fg); } .lang-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.lang-btn { border: 0; background: none; padding: 14px 0 14px 12px; color: var(--sub); font: 500 14px/1 var(--latin); cursor: pointer; transition: color .2s; }
+.lang-btn:hover, .lang-btn[aria-expanded="true"] { color: var(--fg); }
 .lang-menu { position: absolute; right: 0; top: calc(100% + 6px); width: 272px; padding: 18px; border-radius: 20px; display: grid; gap: 16px; background: var(--bg); color: var(--fg); box-shadow: 0 18px 50px -10px rgba(0, 0, 0, .28), 0 0 0 1px var(--line); } .lang-menu[hidden] { display: none; }
 .lang-menu p { margin: 0 0 8px; font: 500 13px/1.4 var(--ja); color: var(--sub); }
 .lang-seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 99px; background: rgba(120, 120, 128, .18); }
@@ -55,7 +56,7 @@
 @media (max-width: 760px) {
   .bar { gap: 8px; padding: 0 8px 0 16px; } .bar-logo { font-size: 15px; }
   .bar-nav { display: flex; gap: 0; } .bar-nav > a { display: none; } .bar-mark > button { padding: 18px 8px; }
-  .lang-btn { padding: 14px 10px; } .lang-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .lang-menu { right: 4px; } .flyout { padding: 24px 0 34px; }
+  .lang-btn { padding: 14px 8px; } .lang-menu { right: 4px; } .flyout { padding: 24px 0 34px; }
   /* スマホ：Mark 1 のすぐ下に開く */
   .mk-list { display: block; } .mk-list > .mk-one { display: block; } .mk-sub > div { padding-left: 18px; } .mk-sub .flyout-note { padding-bottom: 14px; } .flyout .mk-kind { font-size: 19px; padding: 9px 0; }
   .flyout-more { display: flex; gap: 8px 18px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); } .flyout-more a { text-decoration: none; padding: 8px 0; }
@@ -107,6 +108,7 @@ html[lang="en"] .hl p { font-family: var(--latin); font-weight: 600; line-height
 
 /* はじめまして */
 .debut { padding: 12svh 0 10svh; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: end; }
+.debut-label { grid-column: 1 / -1; margin: 0 0 -8px !important; color: var(--fg) !important; font-weight: 700; font-size: clamp(17px, 1.5vw, 21px) !important; line-height: 1.4; }
 .debut h2 { margin: 0; font: 700 clamp(36px, 5.6vw, 76px)/1.28 var(--ja); letter-spacing: -.015em; } .debut h2[lang="en"] { font-family: var(--latin); font-weight: 600; line-height: 1.02; letter-spacing: -.03em; }
 .debut p { margin: 0 0 .6em; font-size: clamp(17px, 1.5vw, 20px); color: var(--sub); }
 @media (max-width: 760px) { .debut { grid-template-columns: 1fr; } }
@@ -116,17 +118,17 @@ html[lang="en"] .hl p { font-family: var(--latin); font-weight: 600; line-height
 .closer-box { position: relative; width: min(1500px, 100% - 2 * var(--gut)); height: min(820px, 88svh); min-height: 710px; margin: 0 auto; border-radius: calc(var(--r) + 6px); background: #fff; overflow: hidden; }
 #gl-closer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; pointer-events: auto; outline-offset: -4px; }
 #gl-closer:active { cursor: grabbing; }
-.closer-ui { position: absolute; left: clamp(18px, 3.4vw, 52px); top: 0; bottom: 0; width: 340px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 6px; pointer-events: none; }
+.closer-ui { position: absolute; left: clamp(18px, 3.4vw, 52px); top: max(22px, 50% - 334px); width: 372px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
 .cl { border-radius: 24px; background: rgba(236, 236, 240, .88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); max-width: 100%; pointer-events: auto; }
 .cl-btn { display: flex; align-items: center; gap: 12px; border: 0; background: none; cursor: pointer; color: var(--fg); font: 600 15px/1 var(--ja); height: 40px; padding: 0 20px 0 12px; }
 html[lang="en"] .cl-btn { font-family: var(--latin); }
 .cl-btn::before { content: ''; width: 20px; height: 20px; flex: none; border-radius: 50%; background: linear-gradient(currentColor 0 0) center/10px 1.6px no-repeat, linear-gradient(currentColor 0 0) center/1.6px 10px no-repeat; box-shadow: inset 0 0 0 1.5px currentColor; }
-/* 開いているあいだは、右上の − で閉じる */
-.cl.is-on { position: relative; width: 100%; padding: 18px 20px; } .cl.is-on .cl-btn { position: absolute; right: 6px; top: 8px; width: 44px; height: 44px; padding: 12px; }
+/* ＋ と − は、いつも左の同じ場所。開くと、右に説明が出る */
+.cl.is-on { position: relative; width: 100%; padding: 8px 18px 16px 44px; } .cl.is-on .cl-btn { position: absolute; left: 0; top: 0; width: 44px; padding: 0 12px; }
 .cl.is-on .cl-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .cl.is-on .cl-btn::before { background: linear-gradient(currentColor 0 0) center/10px 1.6px no-repeat; }
 .cl-body { display: none; } .cl.is-on .cl-body { display: block; animation: cl-in .45s ease; }
 @keyframes cl-in { from { opacity: 0; } }
-.cl-body p { font-size: 15px; line-height: 1.7; } .cl-body > p:first-child { padding-right: 30px; } .cl-body p small { color: var(--sub); }
+.cl-body p { font-size: 15px; line-height: 1.7; } .cl-body p small { color: var(--sub); }
 html[lang="en"] .cl-body p { font-family: var(--latin); line-height: 1.5; letter-spacing: 0; }
 .sw { display: grid; grid-template-columns: 46px auto 1fr; align-items: center; gap: 10px; margin-top: 12px; font: 600 14px/1 var(--latin); }
 .sw b { font-weight: 600; } .sw div { display: flex; gap: 10px; } .sw span { color: var(--sub); font-weight: 500; }
@@ -145,7 +147,7 @@ html[lang="en"] .cl-body p { font-family: var(--latin); line-height: 1.5; letter
 main section .hl-ctl button, main section .cl button, main section .cl a { pointer-events: auto; }
 @media (max-width: 899px) {
   .closer-box { height: auto; min-height: 0; padding-top: 46svh; } #gl-closer { inset: 0 0 auto; height: 46svh; }
-  .closer-ui { position: relative; left: 0; width: auto; padding: 6px 14px 18px; } .closer-hint { top: calc(46svh - 30px); bottom: auto; right: 18px; }
+  .closer-ui { position: relative; left: 0; top: 0; width: auto; padding: 6px 14px 18px; } .closer-hint { top: calc(46svh - 30px); bottom: auto; right: 18px; }
   .hl { height: 66svh; } .hl-track { gap: 12px; }
 }
 
@@ -155,7 +157,7 @@ main section .hl-ctl button, main section .cl button, main section .cl a { point
 .bar.is-clear:not(:has(.is-open)) { --sub: var(--fg); }   /* 光の途中でも小さい文字が埋もれないように */
 
 /* アプリの針と、本物の針：字幕が 1 つずつ入れ替わり、最後に見出しが出る */
-.reveal { height: 640svh; position: relative; }
+.reveal { height: 800svh; position: relative; }
 .reveal-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .reveal-pin::before { content: ''; position: absolute; inset: 0; background: #000; opacity: calc(1 - var(--k, 0)); }
 .reveal canvas { position: absolute; inset: 0; }
