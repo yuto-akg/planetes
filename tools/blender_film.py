@@ -139,9 +139,10 @@ for i in range(3): j = (i + 1) % 3; bm.faces.new((vb[i], vb[j], vt[j], vt[i]))
 bm.to_mesh(me); bm.free()
 needle = bpy.data.objects.new('Needle', me); sc.collection.objects.link(needle)
 nm = bpy.data.materials.new('Needle'); nm.use_nodes = True; nb = nm.node_tree.nodes['Principled BSDF']
-nb.inputs['Base Color'].default_value = (1.0, lin(0x5a), lin(0x45), 1); nb.inputs['Roughness'].default_value = 0.6
-nb.inputs['Emission Color'].default_value = (1.0, lin(0x2a), lin(0x1a), 1); nb.inputs['Emission Strength'].default_value = 0.12
+nb.inputs['Base Color'].default_value = (0.72, 0.035, 0.018, 1) if HL1 else (1.0, lin(0x5a), lin(0x45), 1); nb.inputs['Roughness'].default_value = 0.6
+nb.inputs['Emission Color'].default_value = (1.0, lin(0x2a), lin(0x1a), 1); nb.inputs['Emission Strength'].default_value = 0.04 if HL1 else 0.12
 me.materials.append(nm)
+needle.visible_diffuse = False; needle.visible_glossy = False   # 縁の内側に赤い色がにじむのを消す（実物写真にはない）
 
 # 階層：本体（向き）→ 文字盤（針の向き）
 body = bpy.data.objects.new('Body', None); sc.collection.objects.link(body)
@@ -192,6 +193,10 @@ to.rotation_euler = (Vector((0, 0, 0)) - to.location).to_track_quat('-Z', 'Y').t
 fc = bpy.data.collections.new('FloorOnly'); fc.objects.link(floor)
 to.light_linking.receiver_collection = fc
 
+if HL1:   # 影を作らない光を床だけに足して、接地の影を薄くする
+    fl = bpy.data.lights.new('FloorFill', 'SUN'); fl.energy = arg('--fill', 6.0); fl.use_shadow = False
+    fo = bpy.data.objects.new('FloorFill', fl); sc.collection.objects.link(fo); fo.light_linking.receiver_collection = fc
+
 # 文字盤の凹凸を光らせる小さめの光。実物の写真と同じく斜め上から。文字盤だけを照らす
 gl = bpy.data.lights.new('Glint', 'AREA'); gl.energy = arg('--glint', 2.0); gl.size = 0.12; gl.shape = 'DISK'
 go = bpy.data.objects.new('Glint', gl); sc.collection.objects.link(go); go.location = (-0.22, 0.16, 0.5)
@@ -214,7 +219,7 @@ cam = bpy.data.objects.new('Cam', cam_d); sc.collection.objects.link(cam); sc.ca
 # 光の一周（--motion に light がある場合）：床の影用の Top 以外の光をまとめて回す
 rig = bpy.data.objects.new('LightRig', None); sc.collection.objects.link(rig)
 for o in list(sc.collection.all_objects):
-    if o.name != 'Top' and (o.type == 'LIGHT' or (o.type == 'MESH' and o.data.materials and o.data.materials[0].name.startswith('Panel'))): o.parent = rig
+    if o.name not in ('Top', 'FloorFill') and (o.type == 'LIGHT' or (o.type == 'MESH' and o.data.materials and o.data.materials[0].name.startswith('Panel'))): o.parent = rig
 def light_at(t):
     K = M.get('light') or [[0, 0]]
     for (t0, a), (t1, b) in zip(K, K[1:]):
@@ -260,7 +265,7 @@ if HL1:
         yaw = -0.5 + ss(0, 6.6, q) * TAU + spin * TAU * 2 + lap * TAU * 3   # 周の境目でも角度をつなげる（ブレ用）
         u = min(1, max(0, (q - 1.4) / 2.6)); seek = 2.2 * math.exp(-4 * u) * math.cos(u * 11) * (1 - u)
         frames.append((yaw, -yaw + (seek if q < 6.9 else 2.2 * spin), (0, 0.16 + 0.96 * up, 0.26 - 0.025 * up, 0.0217)))
-    cam_d.shift_y = 0.03
+    cam_d.shift_y = arg('--sy', -0.012)
     def color_of(i):   # そのコマの本体の色（速く回っている最中に入れ替わる）
         t = i * dt; lap = int(t // 8); return 'white' if (lap == 1) != (ss(6.9, 7.9, t - lap * 8) > 0.5) else 'black'
 
