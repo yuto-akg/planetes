@@ -145,7 +145,7 @@ bm.faces.new([bm.verts.new((x / 1000, y / 1000, 0.03708)) for x, y in paper])
 bm.to_mesh(me); bm.free()
 needle = bpy.data.objects.new('Needle', me); sc.collection.objects.link(needle)
 nm = bpy.data.materials.new('Needle'); nm.use_nodes = True; nb = nm.node_tree.nodes['Principled BSDF']
-nb.inputs['Base Color'].default_value = (arg('--red', 0.24), arg('--red', 0.24) * 0.06, arg('--red', 0.24) * 0.032, 1) if HL1 else (1.0, lin(0x5a), lin(0x45), 1); nb.inputs['Roughness'].default_value = 0.9; nb.inputs['Specular IOR Level'].default_value = 0.15
+nb.inputs['Base Color'].default_value = (arg('--red', 0.18), arg('--red', 0.18) * arg('--rg', 0.125), arg('--red', 0.18) * arg('--rb', 0.07), 1) if HL1 else (1.0, lin(0x5a), lin(0x45), 1); nb.inputs['Roughness'].default_value = 0.9; nb.inputs['Specular IOR Level'].default_value = 0.15
 nb.inputs['Emission Color'].default_value = (1.0, lin(0x2a), lin(0x1a), 1); nb.inputs['Emission Strength'].default_value = 0.0
 me.materials.append(nm)
 needle.visible_diffuse = False; needle.visible_glossy = False   # 縁の内側に赤い色がにじむのを消す（実物写真にはない）
