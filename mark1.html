@@ -28,11 +28,11 @@
 
   <!-- ハイライト -->
   <section class="hls" id="highlights" aria-labelledby="hl-title">
-    <h2 id="hl-title" data-en="Highlights">ハイライト</h2>
+    <h2 id="hl-title" lang="en" data-tja="ハイライト">Get the highlights.</h2>
     <div class="hl-track" tabindex="0" aria-label="ハイライト（横にスクロールできます）">
-      <article class="hl"><p data-en="Black or white. A mark of red.<br>Simple design.<br>Matte body.">白と黒に、赤い印。<br>シンプルなデザイン。<br>マットなボディ。</p><canvas class="view" id="gl-hl-body"></canvas></article>
-      <article class="hl is-black"><p data-en="Your way, at a glance.<br>Detours welcome.">向かう先を、ひと目で。<br>寄り道を、もっとたのしく。</p><canvas class="view" id="gl-hl-app"></canvas><small data-en="Recreated app screen, simulated motion">アプリの画面を再現。動きはイメージです</small></article>
-      <article class="hl"><p data-en="It points to your destination.<br>Whichever way you turn.">指すのは、目的地。<br>どこを向いても。</p><canvas class="view" id="gl-hl-link"></canvas><small data-en="Simulated">イメージです</small></article>
+      <article class="hl"><p data-en="Black and white.<br>Simply matte.">黒と、白。<br>シンプルに、マットに。</p><canvas class="view" id="gl-hl-body"></canvas></article>
+      <article class="hl is-black"><p data-en="Your direction, at a glance.<br>More fun along the way.">向かう先を、一目でチェック。<br>着くまでを、もっとたのしく。</p><canvas class="view" id="gl-hl-app"></canvas><small data-en="Recreated app screen, simulated motion">アプリの画面を再現。動きはイメージです</small></article>
+      <article class="hl"><p data-en="It doesn’t point north.<br>It points to your destination.">指すのは、北じゃない。<br>あなたの目的地。</p><canvas class="view" id="gl-hl-link"></canvas><small data-en="Simulated">イメージです</small></article>
       <article class="hl"><p data-en="All of this,<br>in one small box.">これ全部、<br>小さな箱の中。</p><canvas class="view" id="gl-hl-inside"></canvas></article>
     </div>
     <div class="hl-ctl">
@@ -41,9 +41,15 @@
     </div>
   </section>
 
+  <!-- はじめまして -->
+  <section class="debut band" id="debut">
+    <h2 data-en="The first one.<br>It starts here.<br>PLANETES.">第1作。<br>ここからはじまる。<br>PLANETES。</h2>
+    <p data-en="Nice to meet you. A simple, refined design, fit for a first work, in a form with real presence. Let’s take a closer look.">はじめまして。第1作にふさわしい、シンプルで洗練されたデザインです。それでいて、重厚感のあるフォルム。さあ、もう少し詳しく見てみましょう。</p>
+  </section>
+
   <!-- よく見る -->
   <section class="closer" id="closer" aria-labelledby="closer-title">
-    <h2 id="closer-title" lang="en">Take a closer look.</h2>
+    <h2 id="closer-title" lang="en" data-tja="もっと近くで。">Take a closer look.</h2>
     <div class="closer-box">
       <canvas id="gl-closer" tabindex="0" role="img" aria-label="Mark 1 の 3D モデル。ドラッグか左右の矢印キーで回せます"></canvas>
       <ul class="closer-ui" id="closer-ui"></ul>
@@ -53,8 +59,9 @@
 
   <!-- 強み 1：方向だけ -->
   <section class="idea" id="idea">
-    <h2 class="idea-en" lang="en" data-reveal-words>No routes.<br>Just a direction.</h2>
-    <p class="idea-ja" data-reveal-words data-en="Mark 1 has no map. All it tells you is the direction of your destination. You choose the streets as you walk.">Mark 1 に地図はありません。わかるのは、目的地の方角だけ。どの道で行くかは、歩きながら自分で決めます。</p>
+    <h2 class="idea-en" lang="en" data-tja="道順はない。&lt;br&gt;方角だけ。" data-reveal-words>No routes.<br>Just a direction.</h2>
+    <p class="idea-ja" data-reveal-words data-en="It doesn’t tell you how to get there. It tells you the direction. Which streets you take is up to you.">教えるのは、行き方ではなく、方角です。どの道を行くかは、あなたが決めます。</p>
+    <p class="idea-cry" data-reveal-words data-en="Look around. See the everyday view.<br>On the same street, a new feeling.<br>In the same old day, something new.">見渡せ。何気ない景色を。<br>同じ道に、違う感動を。<br>いつもの毎日に、新しい気づきを。</p>
   </section>
 
   <!-- 強み 2：手の中にある、本物の針 -->
@@ -70,7 +77,7 @@
   <section class="mod" id="modular" aria-labelledby="mod-title">
     <div class="mod-text">
       <h2 id="mod-title" data-en="The shell <br>comes off.">外装は、<br>取り替えられる。</h2>
-      <p data-en="Mark 1 is eight parts held together by screws, with no glue. You can change the color of the shell or replace a single broken part. Future Marks will build on the same structure.">Mark 1 は、8 つの部品をネジで留めています。接着していないので、外装の色を変えたり、壊れた部品だけを交換したりできます。これから作る Mark も、この構造が土台です。</p>
+      <p data-en="Change the color of the shell, or replace just the part that broke. Mix and match as you like. Future Marks will build on this same structure.">外装の色を変えたり、壊れた部品だけを交換したり。自由に組み替えられます。これから作る Mark も、この構造が土台になります。</p>
     </div>
     <canvas class="view" id="gl-mod" role="img" aria-label="Mark 1 が分かれ、中身はそのままで外装の色が入れ替わる"></canvas>
   </section>
@@ -78,14 +85,13 @@
   <!-- しくみの山場：スクロールで歯車が回る -->
   <section class="gear" id="gears" aria-labelledby="gear-title">
     <div class="gear-run"><div class="gear-pin">
-      <h2 id="gear-title" data-en="Half a turn in. <br>A full circle out.">半周のモーターで、<br>全方位を指す。</h2>
+      <h2 id="gear-title" data-en="108° in. <br>360° out.">108°を、<br>360°に。</h2>
       <canvas class="view" id="gl-gear" role="img" aria-label="透けた Mark 1 の中で、サーボが 108° 回ると、歯車を通して文字盤が 360° 回る"></canvas>
       <div class="gear-num is-servo"><b lang="en"><i id="gear-s">108</i>°</b><span data-en="Servo">サーボ</span></div>
       <div class="gear-num is-dial"><b lang="en"><i id="gear-d">360</i>°</b><span data-en="Dial">文字盤</span></div>
-      <p class="gear-end" data-en="The moment it made a full turn, I knew this would work.">一周した瞬間、「いける」と思った。</p>
     </div></div>
     <div class="band gear-more">
-      <p data-en="The servo turns only about half a circle, so on its own it could never point behind you. A 60-tooth sector gear driving an 18-tooth pinion turns about 108° of servo into one full turn of the dial.">サーボモーターは、半周ほどしか回りません。そのままでは、うしろを指せない。そこで 60 歯の扇形歯車と 18 歯の小歯車をかみ合わせ、約 108° の動きで文字盤が 1 周するようにしました。</p>
+      <p data-en="The servo turns only about half a circle, so on its own it could never point behind you. A 60-tooth sector gear driving an 18-tooth pinion turns about 108° of servo into one full turn of the dial.">サーボモーターは、半周ほどしか回りません。そのままでは、うしろを指せません。そこで、60 歯の扇形歯車と 18 歯の小歯車をかみ合わせました。約 108° の動きで、文字盤が 1 周します。</p>
       <dl class="specs">
         <div class="tile"><dt data-en="Gear ratio">歯数比</dt><dd>60 : 18</dd></div>
         <div class="tile"><dt data-en="Module">モジュール</dt><dd>0.5</dd></div>
@@ -96,11 +102,26 @@
   </section>
 
   <!-- 本物の映像 -->
-  <section class="real band" id="real" aria-labelledby="real-title">
-    <video src="./gallery/turn-hand.mp4" poster="./gallery/turn-hand.webp" width="720" height="720" muted loop playsinline preload="none" aria-label="手の上で、白い試作機の文字盤が回る動画"></video>
-    <div><h2 id="real-title" data-en="December 7, 2026. <br>The real one turned.">2026年12月7日、<br>実機が回った。</h2>
-      <p data-en="A prototype with the battery, ATOM Lite, servo and gears in one unit. It has no shell yet.">電池、ATOM Lite、サーボ、歯車を 1 つに組み込んだ試作機です。外装は、まだついていません。</p>
-      <a href="./gallery" data-en="Open the gallery">実物の写真と動画を見る</a></div>
+  <section class="real band" id="real" aria-label="実物の動画">
+    <article><video src="./gallery/turn-mark0.mp4" poster="./gallery/turn-mark0.webp" width="600" height="600" muted loop playsinline preload="none" aria-label="手で持った歯車の上で、黒い文字盤が回る動画"></video>
+      <h2 data-en="December 3, 2026.<br>The gears turned.">2026年12月3日、<br>歯車が回った。</h2>
+      <p data-en="An early build with just the gears and the dial, turned from a phone.">歯車と文字盤だけの試作です。スマホの操作で回しました。</p></article>
+    <article><video src="./gallery/turn-black.mp4" poster="./gallery/turn-black.webp" width="600" height="600" muted loop playsinline preload="none" aria-label="外装のついた Mark 1 の文字盤が回る動画"></video>
+      <h2 data-en="December 8.<br>Turning with the shell on.">12月8日、<br>外装をつけて回った。</h2>
+      <p data-en="The battery, microcontroller, servo and gears all fit inside one box.">電池、マイコン、サーボ、歯車が、1つの箱に収まりました。</p></article>
+    <a class="button" href="./gallery" data-en="See more in the gallery">ギャラリーで、写真と動画を見る</a>
+  </section>
+
+  <!-- 本人の言葉。チャットのように、1 つずつ届く -->
+  <section class="chat band" id="chat" aria-label="作った人への質問">
+    <ol>
+      <li class="q"><p data-en="When did you feel you’d done it?">できた、と思ったのはいつですか？</p></li>
+      <li class="a" data-wait="1500"><p data-en="When the gears turned, maybe?">歯車が回った時かな？</p></li>
+      <li class="a" data-wait="1500"><p data-en="No, when I thought, “this is going to work.”">いや、これはいけるって思ったときかな。</p></li>
+      <li class="a" data-wait="1900"><p data-en="When it turned all 360°: wow. I can actually do this. Almost there. It’s going to work!">360°回った時に、凄い。こんなことできるんだ。あと少しだ。いける！って思った。</p></li>
+      <li class="q" data-wait="1300"><p data-en="So, is it finished?">では、これで完成ですか？</p></li>
+      <li class="a" data-wait="2900"><p data-en="Not even close. More, more, more!!">まだ全然。もっともっともっと！！</p></li>
+    </ol>
   </section>
 
   <!-- 針が向くまで -->
@@ -124,9 +145,9 @@
       </div>
     </div>
     <div class="app-text">
-      <h2 lang="en">PLANETES App</h2>
-      <p>iPhone の Safari で動く Web アプリです。目的地を座標や Plus Code で登録し、お気に入りから選ぶと、画面のコンパスが目的地の方向を指します。本体があれば、同じ方向を実物の針が指します。</p>
-      <a class="button is-pending" id="app-link" aria-disabled="true">アプリは公開準備中です</a>
+      <h2 lang="en" data-tja="PLANETES アプリ">PLANETES App</h2>
+      <p data-en="Save the places you want to go, then pick one. The compass on the screen points the way. It opens in Safari on iPhone, so there’s nothing to install.">行きたい場所を登録して、選ぶだけ。画面のコンパスが、目的地の方角を指します。iPhone の Safari で開けるので、インストールはいりません。</p>
+      <a class="button is-pending" id="app-link" aria-disabled="true" data-en="The app is on its way">アプリは公開準備中です</a>
     </div>
   </section>
 
@@ -145,7 +166,6 @@
 
 <footer class="foot">
   <p class="foot-logo">PLANETES</p>
-  <p>RE: Archive シリーズ 第2作。</p>
   <p class="foot-small">© 2026 PLANETES Project</p>
 </footer>
 </body>

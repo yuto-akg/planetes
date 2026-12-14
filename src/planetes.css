@@ -6,7 +6,7 @@
 .say h2, .choose h3, .why h2, .story-head h2 { margin: 0; word-break: auto-phrase; font: 700 clamp(31px, 5.6vw, 80px)/1.32 var(--ja); letter-spacing: -.01em; }
 .line h2 { margin: 0; font: 600 clamp(40px, 5.6vw, 76px)/1 var(--latin); letter-spacing: -.03em; }
 .duo h3, .posters h3, .octa h3 { margin: 0; font: 700 clamp(26px, 3.2vw, 44px)/1.35 var(--ja); }
-html[lang="en"] :is(.say h2, .choose h3, .why h2, .story-head h2, .duo h3, .posters h3, .octa h3) { font-family: var(--latin); font-weight: 600; line-height: 1.08; letter-spacing: -.025em; }
+:is(.say h2, .choose h3, .why h2, .story-head h2, .duo h3, .posters h3, .octa h3)[lang="en"] { font-family: var(--latin); font-weight: 600; line-height: 1.08; letter-spacing: -.025em; }
 .say > p, .why p, .duo p, .story-head p, .octa > p { color: var(--sub); max-width: 36em; }
 
 .say { padding: 14svh 0 18svh; } .say > p { margin-top: 5svh; font-size: clamp(17px, 1.5vw, 20px); }

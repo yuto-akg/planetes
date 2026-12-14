@@ -172,11 +172,13 @@ export async function initScenes({ reduced }) {
 
   // ---- Take a closer look ----
   const spin = dragSpin($('#gl-closer'), { onStart: () => $('.closer').classList.add('is-touched') });
-  const C = { state: 'colors', axis: 'v', part: null, flip: 0, pend: null };
+  const C = { state: 'size', axis: 'v', part: null, flip: 0, pend: null };
   const ALL = ['Shell', 'Dial', 'SectorP', 'AtomLite', 'Lid', 'Servo', 'Battery', 'Base'];
   const AX = { v: 0, h: -Math.PI / 2, d: -Math.PI / 4 };
   // show: はっきり見せる部品（省略 = 全部）、ghost: それ以外の濃さ、dial: 文字盤だけの濃さ
   const S = {
+    whole: { az: 0, el: FRONT, dist: 0.27 },
+    size: { az: 0, el: 0.3, dist: 0.3, dims: 1 },
     colors: { az: 0, el: FRONT, dist: 0.27 },
     modular: { az: 0.35, el: 0.22, dist: 0.56, ex: 1 },
     dial: { az: 0.25, el: 1.02, dist: 0.215, target: [0, 0.015, 0] },
@@ -184,16 +186,16 @@ export async function initScenes({ reduced }) {
     servo: { az: 0.95, el: 0.5, dist: 0.17, target: [0.018, 0, 0], show: ['Servo', 'SectorP'], ghost: 0.07 },
     brain: { az: -0.6, el: 0.75, dist: 0.2, target: [-0.015, 0.008, 0], show: ['AtomLite', 'Lid'], ghost: 0.07 },
     power: { az: -0.7, el: 0.35, dist: 0.19, target: [0, -0.01, 0], show: ['Battery'], ghost: 0.07 },
-    app: { az: 0, el: 0.72, dist: 0.47, phone: 1 },
+    app: { az: 0, el: 0.95, dist: 0.4, phone: 1, show: [], ghost: 0 },   // アプリの説明なので、スマホだけを見せる
   };
   const mobile = () => innerWidth < 900;
-  kit.addView({
+  const closer = kit.addView({
     canvas: $('#gl-closer'),
     init(v) {
       v.u = kit.makeUnit({ full: true, own: true }); v.ax = new kit.THREE.Group(); v.ax.add(v.u.root); v.group.add(v.ax);
       v.sh = kit.makeShadow(); v.sh.position.y = -0.0217; v.group.add(v.sh);
       v.ph = kit.makePhone(); v.flat = new kit.THREE.Group(); v.ph.root.rotation.x = -Math.PI / 2; v.flat.add(v.ph.root); v.flat.position.y = -0.012; v.group.add(v.flat);
-      v.c = { az: 0, el: FRONT, dist: 0.27, tx: 0, ty: 0, tz: 0, x: mobile() ? 0 : 0.14, w: 0, ex: 0, rot: 0, ph: 0, head: 0 };
+      v.c = { az: 0, el: FRONT, dist: 0.27, tx: 0, ty: 0, tz: 0, x: mobile() ? 0 : 0.14, w: 0, ex: 0, rot: 0, ph: 0, head: 0, dims: 0 };
       v.f = Object.fromEntries(ALL.map((k) => [k, 1]));
     },
     update(v, t, _, dt) {
@@ -201,7 +203,7 @@ export async function initScenes({ reduced }) {
       spin.tick(dt);
       c.az = damp(c.az, side ? 0.7 : s.az, k, dt); c.el = damp(c.el, s.el, k, dt); c.dist = damp(c.dist, side ? 0.64 : s.dist, k, dt);
       c.tx = damp(c.tx, tg[0], k, dt); c.ty = damp(c.ty, tg[1], k, dt); c.tz = damp(c.tz, tg[2], k, dt);
-      c.x = damp(c.x, mobile() ? 0 : C.state === 'modular' || C.state === 'app' ? 0.165 : 0.14, k, dt);
+      c.x = damp(c.x, mobile() ? 0 : C.state === 'modular' ? 0.165 : 0.14, k, dt); c.dims = damp(c.dims, s.dims || 0, reduced ? 60 : 5, dt);
       c.ex = damp(c.ex, s.ex || 0, reduced ? 60 : 3, dt); c.rot = damp(c.rot, s.ex ? AX[C.axis] : 0, k, dt); c.ph = damp(c.ph, s.phone || 0, k, dt);
       // 色の入れ替え：速く 1 回転し、真ん中で色を変える
       let flip = 0;
@@ -223,14 +225,27 @@ export async function initScenes({ reduced }) {
         v.f[n] = damp(v.f[n], on, 7, dt); v.u.setFade(n, v.f[n]);
       }
       const el = clamp(c.el + spin.pitch, -1.35, 1.45);
-      v.sh.material.opacity = (1 - clamp(c.ex * 4)) * smooth(-0.02, 0.15, el);
-      v.ax.position.x = v.sh.position.x = 0.058 * c.ph;
-      v.flat.visible = c.ph > 0.02; v.flat.position.x = lerp(-0.3, -0.064, c.ph); v.flat.rotation.y = yaw;
+      v.sh.material.opacity = (1 - c.ph) * (1 - clamp(c.ex * 4)) * smooth(-0.02, 0.15, el);
+      v.flat.visible = c.ph > 0.02; v.flat.position.x = lerp(0.3, 0, c.ph); v.flat.rotation.y = yaw;
       if (v.flat.visible) v.ph.draw(link);
-      const wide = C.state === 'modular' || C.state === 'app';
+      const wide = C.state === 'modular';
       v.look(c.az, el, c.dist, { target: [c.tx, c.ty, c.tz], x: c.x, y: 0.02, minAspect: mobile() ? (wide ? 1.25 : 1.05) : 1.2 });
     },
   });
+  // サイズ：本体の端に合わせて、幅と厚さの寸法線を重ねる
+  const dimAt = new kit.THREE.Vector3();
+  closer.overlay = (v, g, w, h) => {
+    const a = v.c.dims; if (a < 0.02) return;
+    const px = w / v.canvas.clientWidth, at = (x, y, z) => { dimAt.set(x, y, z).applyMatrix4(v.u.root.matrixWorld).project(v.camera); return [(dimAt.x + 1) / 2 * w, (1 - dimAt.y) / 2 * h]; };
+    const R = 0.03775, T = 0.02155, o = 0.009, line = ([x, y], [X, Y], text, dx, dy, align) => {
+      const n = Math.hypot(X - x, Y - y) || 1, ux = (Y - y) / n * 6 * px, uy = -(X - x) / n * 6 * px;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); for (const [p, q] of [[x, y], [X, Y]]) { g.moveTo(p - ux, q - uy); g.lineTo(p + ux, q + uy); } g.stroke();
+      g.textAlign = align; g.fillText(text, (x + X) / 2 + dx * px, (y + Y) / 2 + dy * px);
+    };
+    g.save(); g.globalAlpha = a; g.strokeStyle = '#6e6e73'; g.fillStyle = '#1d1d1f'; g.lineWidth = 1.2 * px; g.textBaseline = 'middle'; g.font = `600 ${15 * px}px "Instrument Sans Variable", sans-serif`;
+    line(at(-R, -T, R + o), at(R, -T, R + o), '75.5 mm', 0, 20, 'center'); line(at(R + o, -T, R), at(R + o, T, R), '43.1 mm', 14, 0, 'left');
+    g.restore();
+  };
 
   return {
     kit, hero, hl, reveal, gear,

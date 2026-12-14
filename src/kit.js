@@ -222,7 +222,7 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     v.group.visible = true;
     renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true); renderer.render(scene, v.camera);
     v.group.visible = false; v.after?.();
-    v.ctx.clearRect(0, 0, w, h); v.ctx.drawImage(gl, 0, H - h, w, h, 0, 0, w, h);
+    v.ctx.clearRect(0, 0, w, h); v.ctx.drawImage(gl, 0, H - h, w, h, 0, 0, w, h); v.overlay?.(v, v.ctx, w, h);   // overlay: 寸法線など、絵の上に重ねる線
   }
   let last = performance.now();
   const loop = (now) => {

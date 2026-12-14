@@ -8,34 +8,40 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', String(b === on)));
 const clamp01 = gsap.utils.clamp(0, 1);
 
-const COLOR = { black: 'Black', white: 'White' };
+const COLOR = { black: ['黒', 'Black'], white: ['白', 'White'] };
+// カラーの最後の一文：選んだ色に合わせて変える
+const colorNow = (b, d) => (b === d
+  ? [`こちらは、${COLOR[b][0]}と${COLOR[d][0]}です。`, `This one is ${b} on ${d}.`]
+  : [`こちらは、${COLOR[b][0]}いボディに${COLOR[d][0]}い文字盤です。`, `This one has a ${b} body and a ${d} dial.`]);
 // 部品名（日・英）と一言（日・英）
 const PART_NOTE = {
   Shell: ['外装', 'Shell', '75.5 mm の八角形。外装だけ外せます。', 'A 75.5 mm octagon that lifts off on its own.'],
   Dial: ['文字盤', 'Dial', '直径 60 mm。小歯車と軸まで一体です。', '60 mm wide, with its pinion and shaft in one piece.'],
   SectorP: ['歯車', 'Gear', 'サーボの動きを 3.3 倍にして伝えます。', 'Turns a small servo move into one 3.3 times larger.'],
-  AtomLite: ['ATOM Lite', 'ATOM Lite', 'Wi-Fi で角度を受け取るコンピューター。', 'A small computer that receives the angle over Wi-Fi.'],
+  AtomLite: ['マイコン', 'ATOM Lite', 'ATOM Lite。角度を受け取る、小さなコンピューター。', 'A small computer that receives the angle over Wi-Fi.'],
   Lid: ['中板', 'Mid plate', 'ATOM Lite と歯車を支える板。ネジ 4 本で留めます。', 'Holds the ATOM Lite and gears. Fixed with four screws.'],
-  Servo: ['サーボ', 'Servo', '針を動かす小さなモーター。', 'The small motor that moves the needle.'],
+  Servo: ['サーボ', 'Servo', '文字盤を動かす小さなモーター。', 'The small motor that moves the dial.'],
   Battery: ['電池', 'Battery', '乾電池ボックス。底のスイッチで電源オン。', 'A battery box with a switch on the bottom.'],
   Base: ['土台', 'Base', 'すべてを支える底の部品。', 'The foundation for everything else.'],
 };
 const NOTE0 = ['部品を選ぶと、それだけが残ります。', 'Pick a part to single it out.'];
+// [場面, ボタン名（日・英）, 説明（日・英）]。説明は「ボタン名。」のあとに続く
 const ITEMS = [
-  ['colors', 'Colors', '<b>Colors.</b> 筐体と文字盤を、黒と白から。組み合わせは 4 通り。', '<b>Colors.</b> Black or white, for the body and the dial. Four ways to mix.'],
-  ['modular', 'Modular Design', '<b>Modular Design.</b> 8 つの部品をネジで組み立て。直したい部品だけ取り替えられます。', '<b>Modular Design.</b> Eight parts, held by screws. Replace only the one you need.'],
-  ['dial', 'Dial', '<b>Dial.</b> 細かな凹凸が光を拾う文字盤。赤い三角が、目的地の方角です。', '<b>Dial.</b> A fine texture that catches the light. The red triangle is your direction.'],
-  ['gears', 'Gears', '<b>Gears.</b> 60 歯と 18 歯。約 108° 動かすだけで、針が 1 周します。', '<b>Gears.</b> 60 teeth meet 18. A 108° move takes the needle all the way around.'],
-  ['servo', 'Servo', '<b>Servo.</b> SG92R。針を動かす、小さなモーターです。', '<b>Servo.</b> SG92R, the small motor behind the needle.'],
-  ['brain', 'Brain', '<b>Brain.</b> 24 mm 角の ATOM Lite。スマホから Wi-Fi で角度を受け取ります。', '<b>Brain.</b> A 24 mm ATOM Lite. It gets the angle from your phone over Wi-Fi.'],
-  ['power', 'Power', '<b>Power.</b> 電源は乾電池。底のスイッチを入れるだけです。', '<b>Power.</b> Runs on dry batteries. Just flip the switch underneath.'],
-  ['app', 'App', '<b>App.</b> スマホが方角を計算し、Mark 1 の針が向きます。<small>（動きはイメージです）</small>', '<b>App.</b> Your phone works out the direction. Mark 1 points to it. <small>(Simulated)</small>'],
+  ['size', 'サイズと重さ', 'Size and weight', '手のひらにのる、75.5 mm の八角形です。厚さは 43.1 mm、重さは 149.1 g です。<small>（電池を含む）</small>', 'A 75.5 mm octagon that sits in your palm. It’s 43.1 mm thick and weighs 149.1 g. <small>(With batteries)</small>'],
+  ['colors', 'カラー', 'Color', '黒か、白か。組み合わせは4通りです。', 'Black or white. Four ways to mix.'],
+  ['modular', '分解できるデザイン', 'Modular design', '8つの部品を、ネジだけで留めています。分けられる。直せる。また組み立てられる。', 'Eight parts, held together only by screws. Take it apart. Fix it. Put it back together.'],
+  ['dial', '文字盤', 'Dial', '赤い三角が、目的地の方角です。細やかな凹凸が、光を拾います。', 'The red triangle is the direction of your destination. A fine texture catches the light.'],
+  ['gears', '歯車', 'Gears', '文字盤を1周させるための機構です。約108°の動きを、60歯と18歯で360°に広げます。', 'The mechanism that takes the dial all the way around. With 60 teeth and 18, about 108° becomes 360°.'],
+  ['servo', 'サーボ', 'Servo', '文字盤を動かす、小さなモーターです。SG92R を使っています。', 'The small motor that moves the dial. It’s an SG92R.'],
+  ['brain', 'マイコン', 'Microcontroller', 'スマホから届いた角度を受け取り、サーボを動かします。24 mm 角の ATOM Lite です。', 'It receives the angle from your phone and moves the servo. It’s a 24 mm ATOM Lite.'],
+  ['power', '電源', 'Power', '電源は乾電池。底のスイッチを入れるだけです。', 'Runs on dry batteries. Just flip the switch underneath.'],
+  ['app', 'アプリ', 'App', '目的地の方角が、一目でわかります。スマホの向きを変えても、赤い三角は目的地を指したままです。<small>（動きはイメージです）</small>', 'See the direction of your destination at a glance. Turn your phone, and the red triangle keeps pointing there. <small>(Simulated)</small>'],
 ];
-const swatches = (k, label) => `<div class="sw" data-k="${k}">${label}<div>
-  <button type="button" class="k" data-c="black" aria-pressed="true" aria-label="${label} Black"></button>
-  <button type="button" class="w" data-c="white" aria-pressed="false" aria-label="${label} White"></button></div><span>Black</span></div>`;
+const swatches = (k, label, en) => `<div class="sw" data-k="${k}"><b data-en="${en}">${label}</b><div>
+  <button type="button" class="k" data-c="black" aria-pressed="true" aria-label="${label}：黒"></button>
+  <button type="button" class="w" data-c="white" aria-pressed="false" aria-label="${label}：白"></button></div><span data-en="Black">黒</span></div>`;
 const EXTRA = {
-  colors: swatches('body', 'Body') + swatches('dial', 'Dial'),
+  colors: swatches('body', 'ボディ', 'Body') + swatches('dial', '文字盤', 'Dial'),
   modular: `<div class="seg" role="group" aria-label="並べ方"><button type="button" data-ax="v" aria-pressed="true" data-en="Vertical">縦</button><button type="button" data-ax="h" aria-pressed="false" data-en="Horizontal">横</button><button type="button" data-ax="d" aria-pressed="false" data-en="Diagonal">斜め</button></div>
     <div class="pl">${Object.entries(PART_NOTE).map(([k, n]) => `<button type="button" data-p="${k}" aria-pressed="false" data-en="${n[1]}">${n[0]}</button>`).join('')}</div>
     <p class="pl-note" aria-live="polite" data-en="${NOTE0[1]}">${NOTE0[0]}</p>`,
@@ -47,10 +53,12 @@ export function initTop({ reduced }) {
 
   // ---- closer look の一覧を組み立てる ----
   const ui = $('#closer-ui');
-  ui.innerHTML = ITEMS.map(([id, label, ja, en]) => `<li class="cl" data-id="${id}"><button type="button" class="cl-btn" aria-expanded="false">${label}</button>
-    <div class="cl-body"><p data-en='${en}'>${ja}</p>${EXTRA[id] || ''}</div></li>`).join('');
+  ui.innerHTML = ITEMS.map(([id, ja, en, textJa, textEn]) => `<li class="cl" data-id="${id}"><button type="button" class="cl-btn" aria-expanded="false" aria-controls="cl-${id}"><span data-en="${en}">${ja}</span></button>
+    <div class="cl-body" id="cl-${id}"><p><span data-en="<b>${en}.</b> ${textEn}"><b>${ja}。</b>${textJa}</span>${id === 'colors' ? ' <span class="cl-now" aria-live="polite" data-en=""></span>' : ''}</p>${EXTRA[id] || ''}</div></li>`).join('');
 
   const { setText } = initBar({ reduced });   // 言語の切り替えと Mark の一覧（上の一覧を組み立てたあとに呼ぶ）
+
+  setText($('.cl-now', ui), ...colorNow('black', 'black'));
 
   // ---- トップ：光と本体は scenes.js が描く。ここでは文字の位置と、ヘッダーの白黒だけを合わせる ----
   const top = $('#hero'), word = $('.top-word'), bar = $('#bar'); let heroP = reduced ? 1 : 0, dark = null, heldAt = 0, litAt = 0;
@@ -83,8 +91,8 @@ export function initTop({ reduced }) {
   else night(false);
 
   // ---- しくみ：スクロールに合わせてサーボと文字盤が回る ----
-  let gearP = reduced ? 1 : 0; const gearS = $('#gear-s'), gearD = $('#gear-d'), gearEl = $('#gears');
-  const drawGear = (turn) => { gearS.textContent = Math.round(turn * 108); gearD.textContent = Math.round(turn * 360); gearEl.classList.toggle('is-done', turn > 0.985); };
+  let gearP = reduced ? 1 : 0; const gearS = $('#gear-s'), gearD = $('#gear-d');
+  const drawGear = (turn) => { gearS.textContent = Math.round(turn * 108); gearD.textContent = Math.round(turn * 360); };
   if (!reduced) ScrollTrigger.create({ trigger: '.gear-run', start: 'top top', end: 'bottom bottom', onUpdate: (st) => { gearP = st.progress; if (S) S.gear.p = gearP; }, onRefresh: (st) => { gearP = st.progress; if (S) S.gear.p = gearP; } });
   else drawGear(1);
 
@@ -119,20 +127,20 @@ export function initTop({ reduced }) {
   const items = $$('.cl', ui), parts = $$('.pl button'), segs = $$('.seg button'), note = $('.pl-note');
   const select = (id) => {
     items.forEach((li) => { const on = li.dataset.id === id; li.classList.toggle('is-on', on); $('.cl-btn', li).setAttribute('aria-expanded', String(on)); });
-    press(parts, null); setText(note, ...NOTE0); S?.closer.go(id);
+    press(parts, null); setText(note, ...NOTE0); S?.closer.go(id || 'whole');   // null: 全部閉じて、本体の全体に戻る
   };
-  items.forEach((li) => $('.cl-btn', li).addEventListener('click', () => select(li.dataset.id)));
+  items.forEach((li) => $('.cl-btn', li).addEventListener('click', () => select(li.classList.contains('is-on') ? null : li.dataset.id)));
   const color = { body: 'black', dial: 'black' };
   $$('.sw').forEach((row) => $$('button', row).forEach((b) => b.addEventListener('click', () => {
     if (color[row.dataset.k] === b.dataset.c) return;
-    color[row.dataset.k] = b.dataset.c; press($$('button', row), b); $('span', row).textContent = COLOR[b.dataset.c]; S?.closer.colors(color.body, color.dial);
+    color[row.dataset.k] = b.dataset.c; press($$('button', row), b); setText($('span', row), ...COLOR[b.dataset.c]); setText($('.cl-now', ui), ...colorNow(color.body, color.dial)); S?.closer.colors(color.body, color.dial);
   })));
   segs.forEach((b) => b.addEventListener('click', () => { press(segs, b); S?.closer.axis(b.dataset.ax); }));
   parts.forEach((b) => b.addEventListener('click', () => {
     const on = b.getAttribute('aria-pressed') !== 'true', n = PART_NOTE[b.dataset.p];
     press(parts, on ? b : null); S?.closer.part(on ? b.dataset.p : null); setText(note, ...(on ? [n[2], n[3]] : NOTE0));
   }));
-  select('colors');
+  select('size');
 
   loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; s.gear.onDraw = drawGear; s.gear.p = gearP; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready');
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('size')) import('./tune.js').then((m) => m.tuneWord(word, top)); })

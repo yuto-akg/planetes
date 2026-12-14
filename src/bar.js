@@ -2,20 +2,30 @@
 import { initMarks } from './marks.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', String(b === on)));
 
 export function initBar({ reduced }) {
-  // ---- 言語：data-en を持つ要素だけ入れ替える ----
-  const setText = (el, ja, en) => { el.dataset.ja = ja; el.dataset.en = en; el.innerHTML = document.documentElement.lang === 'en' ? en : ja; };
-  $$('[data-en]').forEach((el) => { el.dataset.ja = el.innerHTML; });
-  const langs = $$('.lang button');
+  // ---- 言語：文章（data-en）と、英語で書いた見出し（data-tja）を、別々に切り替える ----
+  // 日本語で書いた見出しは、見出しも文章も English のときだけ英語にする
+  const root = document.documentElement, state = { titles: 'en', text: 'ja' }, isTitle = (el) => el.matches('h1, h2, h3');
+  const paint = (el) => { const en = state.text === 'en' && (state.titles === 'en' || !isTitle(el)); el.innerHTML = en ? el.dataset.en : el.dataset.ja; if (isTitle(el)) el.lang = en ? 'en' : 'ja'; };
+  const setText = (el, ja, en) => { el.dataset.ja = ja; el.dataset.en = en; paint(el); };
+  const texts = $$('[data-en]'), titles = $$('[data-tja]'), lang = $('#lang'), lb = $('.lang-btn', lang), menu = $('#lang-menu'), langs = $$('[data-k]', menu);
+  texts.forEach((el) => { el.dataset.ja = el.innerHTML; }); titles.forEach((el) => { el.dataset.ten = el.innerHTML; });
+  const apply = () => {
+    root.lang = state.text; texts.forEach(paint);
+    titles.forEach((el) => { const ja = state.titles === 'ja'; el.innerHTML = ja ? el.dataset.tja : el.dataset.ten; el.lang = ja ? 'ja' : 'en'; });
+    langs.forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.k] === b.dataset.v)));
+  };
   langs.forEach((b) => b.addEventListener('click', () => {
-    document.documentElement.lang = b.dataset.lang; press(langs, b); try { sessionStorage.setItem('lang', b.dataset.lang); } catch {}
-    $$('[data-en]').forEach((el) => { el.innerHTML = b.dataset.lang === 'en' ? el.dataset.en : el.dataset.ja; });
+    state[b.dataset.k] = b.dataset.v; apply(); try { sessionStorage.setItem(`lang-${b.dataset.k}`, b.dataset.v); } catch {}
     document.dispatchEvent(new Event('langchange'));   // 文字を組み直す場面へ知らせる
   }));
-  let saved; try { saved = sessionStorage.getItem('lang'); } catch {}   // ページを移っても言語を保つ
-  if (saved === 'en') langs.find((b) => b.dataset.lang === 'en')?.click();
+  try { for (const k in state) { const v = sessionStorage.getItem(`lang-${k}`); if (v === 'en' || v === 'ja') state[k] = v; } } catch {}   // ページを移っても言語を保つ
+  apply();
+  const langOpen = (v) => { menu.hidden = !v; lb.setAttribute('aria-expanded', String(v)); };
+  lb.addEventListener('click', () => langOpen(menu.hidden));
+  addEventListener('pointerdown', (e) => { if (!lang.contains(e.target)) langOpen(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { langOpen(false); lb.focus(); } });
 
   // ---- Mark の一覧：カーソルで開く。タップとキーボードでも開く ----
   const mk = $('#bar-mark'), mb = $('button', mk), marks = initMarks($('#flyout'), { reduced }); let timer;

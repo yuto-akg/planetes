@@ -28,7 +28,7 @@ export function revealWords({ reduced }) {
     let p = reduced ? 1 : 0, words = [];
     const paint = () => { const n = Math.round(p * words.length); words.forEach((w, i) => w.classList.toggle('on', i < n)); };
     const build = () => {
-      const en = el.lang === 'en' || (el.dataset.en && document.documentElement.lang === 'en');
+      const en = el.closest('[lang]').lang === 'en';
       el.innerHTML = el.innerHTML.split(/(<br>)/).map((c) => (c === '<br>' ? c : (en ? c.split(/(\s+)/) : c.split(/(?<=[、。])/))
         .map((w) => (!w || /^\s+$/.test(w) ? w : `<span class="w">${w}</span>`)).join(''))).join('');
       words = [...el.querySelectorAll('.w')]; paint();
@@ -37,5 +37,5 @@ export function revealWords({ reduced }) {
     if (!reduced) ScrollTrigger.create({ trigger: el, start: 'top 80%', end: 'bottom 45%', onUpdate: (s) => { p = s.progress; paint(); }, onRefresh: (s) => { p = s.progress; paint(); } });
     return { el, build };
   });
-  document.addEventListener('langchange', () => { list.forEach((r) => { if (r.el.dataset.en) r.build(); }); ScrollTrigger.refresh(); });
+  document.addEventListener('langchange', () => { list.forEach((r) => { if (r.el.dataset.en || r.el.dataset.tja) r.build(); }); ScrollTrigger.refresh(); });
 }

@@ -94,6 +94,7 @@ main section a, main section button, main section .journal-track, main section .
 .idea { min-height: 150svh; padding: 30svh var(--gut) 20svh; max-width: var(--max); margin: 0 auto; position: relative; }
 .idea::before { content: ''; position: absolute; inset: 0 calc(50% - 50vw); background: var(--bg); z-index: -1; }
 .idea-en { font-size: clamp(48px, 9vw, 140px); line-height: .98; letter-spacing: -.035em; }
+.idea-cry { margin-top: 26vh; font-size: clamp(30px, 5.2vw, 80px); line-height: 1.5; font-weight: 700; letter-spacing: -.01em; word-break: auto-phrase; } html[lang="en"] .idea-cry { font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }
 .idea-ja { margin-top: 8vh; max-width: 30em; font-size: clamp(20px, 2.3vw, 30px); line-height: 1.75; font-weight: 500; }
 [data-reveal-words] .w { color: var(--mute); transition: color .35s; }
 [data-reveal-words] .w.on { color: var(--fg); }
