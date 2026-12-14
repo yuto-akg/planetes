@@ -1,8 +1,8 @@
-// アプリの針と、本物の針。スクロールに合わせて、選ぶ → 計算 → 送る → 読み込む → 組み立てる → 一緒に回る
+// アプリの針と、本物の針。スクロールに合わせて、選ぶ → 計算 → 空に吸い込まれる → マイコンに吸い込まれる → 組み立てる → 一緒に回る
 import { clamp, smooth, angDamp, lerp } from './kit.js';
 
 // 場面の区切りは、top.js の STEPS（字幕）と合わせてある
-const W = 390, H = 844, NAME_Y = 135, GREEN = 0x3dff8a;   // W, H, NAME_Y：appscreen.js の画面の寸法（pt）
+const W = 390, H = 844, NAME_Y = 135, RES = 1.5;   // W, H, NAME_Y：appscreen.js の画面の寸法（pt）
 const span = (p, a, b) => clamp((p - a) / (b - a));
 // 組み立ての順番：[部品, 始まり, 終わり, 入ってくる向き（m）]。マイコンは、歯車のあとに自分で入る
 const PARTS = [
@@ -11,20 +11,21 @@ const PARTS = [
 ];
 const ATOM = [0.745, 0.8], SLOT = [-0.017, 0.0053];   // SLOT：マイコンが収まる場所（本体の中心から x, y）
 
+// 0 と 1 の 1 文字ずつ。自分の番（go）が来ると画面から消え、空へ、そしてマイコンへ吸い込まれる。位置の単位は、スマホの縦の長さ ÷ 303
+const COLS = 15, ROWS = 26, FONT = 27, hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+const CELLS = Array.from({ length: COLS * ROWS }, (_, i) => {
+  const k = Math.floor(i / ROWS), r = i % ROWS, h = (n) => hash(i * 3.7 + n * 911);
+  return { i, k, r, u: (k + 0.5) / COLS, v: (r + 0.5) / ROWS, go: 0.03 + h(1) * 0.33 + (r / ROWS) * 0.09, up: 0.25 * (0.8 + h(2) * 0.2), down: 0.27 * (0.75 + h(3) * 0.25),
+    sky: [135 + (h(4) - 0.5) * 120, 24 + h(5) * 30], from: [-12 + (h(6) - 0.5) * 170, 24 + h(7) * 30], spin: h(8) < 0.5 ? -1 : 1, ph: h(9) * 6.283, wide: 0.5 + h(10), hot: h(11) < 0.16, end: [(h(12) - 0.5) * 30, (h(13) - 0.5) * 14] };
+});
+const GAP = 0.02, digit = (c, t) => (hash(c.i + Math.floor(t * 3 + c.i * 0.37)) > 0.5 ? 1 : 0);
+
 export function addLinkScene(kit, canvas, { reduced }) {
-  const { THREE } = kit, link = { p: reduced ? 1 : 0 };
-  // 0 と 1 の文字を、点として飛ばす
-  const glyph = (ch) => {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.font = '700 58px Consolas, Menlo, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 35); return new THREE.CanvasTexture(c);
-  };
-  const maps = [glyph('0'), glyph('1')];
-  const bits = (n, size) => maps.map((map) => {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-    const m = new THREE.Points(g, new THREE.PointsMaterial({ size, map, color: GREEN, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, alphaTest: 0.05 })); m.frustumCulled = false; m.renderOrder = 12; return m;
-  });
-  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };   // いつも同じ並びになる乱数
-  const at = new THREE.Vector3(), LANES = 3, PER = 18;
+  const { THREE } = kit, link = { p: reduced ? 1 : 0 }, at = new THREE.Vector3(), tmp = new THREE.Vector3();
+  // 文字の絵を先に作っておき、貼るだけにする（毎コマ文字を描くより軽い）
+  const S = 48, sheet = document.createElement('canvas'); sheet.width = S * 2; sheet.height = S * 2;   // 横：0 と 1、縦：緑と白
+  { const g = sheet.getContext('2d', { willReadFrequently: true }); g.font = `700 ${S * 50 / 64}px Consolas, Menlo, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; ['#3dff8a', '#e2ffec'].forEach((c, y) => { g.fillStyle = c; ['0', '1'].forEach((ch, x) => g.fillText(ch, (x + 0.5) * S, (y + 0.5) * S + 1.5)); }); }
+  let stamp = sheet; createImageBitmap(sheet).then((b) => { stamp = b; }).catch(() => {});
 
   const view = kit.addView({
     canvas,
@@ -34,15 +35,8 @@ export function addLinkScene(kit, canvas, { reduced }) {
       v.u = kit.makeUnit({ full: true, own: true }); v.sh = kit.makeShadow(); v.sh.material = v.sh.material.clone(); v.sh.position.y = -0.0217; v.h = 0;
       v.group.add(v.flat, v.pg, v.u.root, v.sh);
       // スマホの画面に重ねる板：波紋と、流れる 0 と 1
-      const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; v.g = c.getContext('2d'); v.tex = new THREE.CanvasTexture(c); v.tex.colorSpace = THREE.SRGBColorSpace;
+      const c = document.createElement('canvas'); c.width = W * RES; c.height = H * RES; v.g = c.getContext('2d', { willReadFrequently: true }); v.tex = new THREE.CanvasTexture(c); v.tex.colorSpace = THREE.SRGBColorSpace;
       v.over = new THREE.Mesh(new THREE.PlaneGeometry(0.067, 0.1451), new THREE.MeshBasicMaterial({ map: v.tex, transparent: true, depthWrite: false, toneMapped: false })); v.over.position.z = 0.0047; v.over.renderOrder = 10; v.ph.root.add(v.over);
-      v.cols = Array.from({ length: 19 }, (_, i) => ({ x: 15 + i * 20, off: rnd() * 60, speed: 6 + rnd() * 10 }));
-      // 雲：0 と 1 を、雲の形に並べる
-      const puff = [[0, 0.002, 0.021], [-0.023, -0.004, 0.015], [0.024, -0.003, 0.016], [-0.01, 0.011, 0.015], [0.012, 0.012, 0.014]], spots = [[], []];
-      for (let y = -0.014; y < 0.03; y += 0.0082) for (let x = -0.042; x < 0.044; x += 0.0072) if (puff.some(([a, b, r]) => Math.hypot(x - a, y - b) < r)) spots[rnd() < 0.5 ? 0 : 1].push([x, y]);
-      v.cloud = bits(Math.max(spots[0].length, spots[1].length), 0.02); v.sky = new THREE.Group(); v.sky.add(...v.cloud); v.sky.position.set(0, 0.044, -0.035); v.group.add(v.sky);
-      v.cloud.forEach((m, k) => { const b = m.geometry.attributes.position; for (let i = 0; i < b.count; i++) { const s = spots[k][i]; b.setXYZ(i, s ? s[0] : 0, s ? s[1] : -9, 0); } });
-      v.line = bits(LANES * PER, 0.021); v.group.add(...v.line);   // 送られていく 0 と 1 の列
     },
     update(v, t, dt) {
       const p = reduced ? 1 : link.p, asp = v.camera.aspect;
@@ -55,19 +49,24 @@ export function addLinkScene(kit, canvas, { reduced }) {
       v.h = p < 0.9 ? -yaw + 2.4 * (1 - smooth(0.84, 0.9, p)) : angDamp(v.h, -a, reduced ? 60 : 9, dt); v.u.setHeading(v.h);
 
       // 画面：1 目的地を 2 回たたく → 2 緑の 0 と 1 が流れる
-      const tap = span(p, 0.1, 0.185), calc = smooth(0.18, 0.22, p) * (1 - smooth(0.46, 0.53, p));
+      const tap = span(p, 0.1, 0.185), calc = smooth(0.18, 0.22, p) * (1 - smooth(0.51, 0.55, p));   // 文字が全部飛んでいったら、コンパスに戻る
+      v.q = span(p, 0.335, 0.56);
       v.over.visible = (tap > 0 && tap < 1) || calc > 0.01;
-      if (v.over.visible) {
-        const g = v.g; g.setTransform(2, 0, 0, 2, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 52); g.clip(); g.textAlign = 'center'; g.textBaseline = 'middle';
+      // 板の描きかえは重いので、緑の画面のあいだは 1 秒に 24 回まで。文字が全部出たあとは、黒いまま描きかえない
+      v.over.material.opacity = tap > 0 && tap < 1 ? 1 : calc; const empty = v.q > 0.72, due = tap < 1 || (empty ? !v.blank : !(Math.abs(t - v.drawn) < 1 / 24));
+      if (v.over.visible && due) {
+        v.drawn = t; v.blank = empty;
+        const g = v.g; g.setTransform(RES, 0, 0, RES, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 52); g.clip(); g.textAlign = 'center'; g.textBaseline = 'middle';
         if (tap > 0 && tap < 1) {
           const r = (tap * 2) % 1; g.globalAlpha = Math.min(1, Math.sin(tap * Math.PI) * 2) * 0.16; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(120, NAME_Y - 21, 150, 42, 21); g.fill();
           g.strokeStyle = g.fillStyle = '#ff514c'; g.lineWidth = 4; g.globalAlpha = 1 - r; g.beginPath(); g.arc(195, NAME_Y, 16 + r * 84, 0, 7); g.stroke(); g.globalAlpha = (1 - r) * 0.35; g.beginPath(); g.arc(195, NAME_Y, 22, 0, 7); g.fill();
         }
         if (calc > 0.01) {
-          g.globalAlpha = calc; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.font = '700 19px Consolas, Menlo, monospace';
-          for (const c of v.cols) for (let r = 0; r < 34; r++) {
-            const d = (c.off + t * c.speed) % 50 - r; if (d < 0 || d > 18) continue;
-            g.globalAlpha = calc * (1 - d / 18); g.fillStyle = d < 1 ? '#d9ffe6' : '#22e06a'; g.fillText(Math.sin(r * 12.9 + c.x * 78.2 + Math.floor(t * 4 + r) * 3.1) > 0 ? '1' : '0', c.x, 14 + r * 25);
+          g.globalAlpha = tap < 1 ? calc : 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const size = FONT * 64 / 50;
+          for (const c of CELLS) {
+            const wait = (v.q - c.go) / c.up; if (wait > 0) continue;   // もう飛んでいった文字
+            const d = (hash(c.k) * 34 + t * (5 + hash(c.k + 50) * 8)) % 34 - c.r, rain = d < 0 || d > 16 ? 0 : 1 - d / 16, soon = v.q > 0 ? clamp(1 + wait * 5) : 0, a = Math.max(rain, soon); if (a < 0.02) continue;
+            g.globalAlpha = (tap < 1 ? calc : 1) * a; g.drawImage(stamp, digit(c, t) * S, d >= 0 && d < 1 ? S : 0, S, S, c.u * W - size / 2, c.v * H - size / 2, size, size);
           }
         }
         g.restore(); v.tex.needsUpdate = true;
@@ -77,22 +76,6 @@ export function addLinkScene(kit, canvas, { reduced }) {
       const lift = smooth(0.565, 0.61, p), c = Math.cos(yaw), s = Math.sin(yaw), home = smooth(0, 1, span(p, ...ATOM));
       const local = (x, z) => [x * c - z * s, x * s + z * c], ay = lerp(0.004, 0.062, lift) + (reduced ? 0 : Math.sin(t * 1.6) * 0.0012), [lx, lz] = local(-0.004 * lift, -0.012 * lift);
       v.u.movers.AtomLite.position.set((lx - SLOT[0]) * (1 - smooth(0, 0.6, home)), (ay - SLOT[1]) * (1 - smooth(0.35, 1, home)), lz * (1 - smooth(0, 0.6, home))); v.u.setFade('AtomLite', smooth(0.31, 0.37, p));
-
-      // 3 送る：0 と 1 の列が、スマホ → 雲 → マイコンへ流れつづける
-      const head = span(p, 0.33, 0.43), tail = span(p, 0.5, 0.56), sky = smooth(0.32, 0.38, p) * (1 - smooth(0.53, 0.57, p)), C = v.sky.position, run = head > 0 && tail < 1;
-      v.sky.visible = sky > 0.01; v.line.forEach((m) => { m.visible = run; });
-      if (v.sky.visible) v.cloud.forEach((m, k) => { m.material.opacity = sky; const b = m.geometry.attributes.color; for (let i = 0; i < b.count; i++) b.setXYZ(i, ...Array(3).fill(0.25 + 0.75 * Math.abs(Math.sin(i * 7.3 + k * 2 + Math.floor(t * 5 + i * 0.37) * 1.7)))); b.needsUpdate = true; });
-      if (run) v.line.forEach((m, k) => {
-        const b = m.geometry.attributes.position, A = [px - 0.02 * Math.sin(a), -0.011, -0.02 * Math.cos(a)], Z = [mx, 0.01, 0];
-        for (let i = 0; i < b.count; i++) {
-          const l = i % LANES, q = ((Math.floor(i / LANES) + k * 0.5) / PER + t * 0.09) % 1;   // 0 と 1 を交互に、等間隔で並べる
-          if (q > head || q < tail) { b.setXYZ(i, 0, -9, 0); continue; }
-          const up = q < 0.5, e = up ? q * 2 : q * 2 - 1, o = (l - (LANES - 1) / 2) * 0.0085 * (0.35 + 0.65 * Math.sin(q * Math.PI)), F = up ? A : [C.x, C.y, C.z], T = up ? [C.x, C.y, C.z] : Z, k1 = Math.sin(e * Math.PI) * 0.012;
-          b.setXYZ(i, lerp(F[0], T[0], e) + (up ? -o : o) * 0.7, lerp(F[1], T[1], e) + k1 + o * 0.7, lerp(F[2], T[2], e));
-        }
-        b.needsUpdate = true;
-      });
-      v.load = span(p, 0.435, 0.55); v.loadA = smooth(0.42, 0.45, p) * (1 - smooth(0.555, 0.575, p));
 
       // 5 組み立てる：土台 → 電池 → サーボ → 中板 → 歯車 → マイコン → 文字盤 → 外装
       for (const [n, from, to, [x, y, z]] of PARTS) {
@@ -109,12 +92,28 @@ export function addLinkScene(kit, canvas, { reduced }) {
       at.set(mx, ay, 0);
     },
   });
-  // 4 読み込む：マイコンのまわりの目盛りが、受け取った分だけ点いていく
+  // 3 送る・4 受け取る：画面からはがれた 0 と 1 を、絵の上に重ねて描く
   view.overlay = (v, g, w, h) => {
-    if (!(v.loadA > 0.01)) return;
-    const k = w / v.canvas.clientWidth, q = at.clone().project(v.camera), x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h, R = 0.145 * Math.min(h, w * 0.75), N = 48, on = Math.round(v.load * N);
-    g.save(); g.globalAlpha = v.loadA; g.lineCap = 'round'; g.lineWidth = 2.4 * k;
-    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), hot = i === on - 1; g.strokeStyle = i < on ? (hot ? '#d9ffe6' : '#3dff8a') : 'rgba(255,255,255,.2)'; g.beginPath(); g.moveTo(x + c * R, y + s * R); g.lineTo(x + c * R * (hot ? 1.22 : 1.12), y + s * R * (hot ? 1.22 : 1.12)); g.stroke(); }
+    const q = v.q; if (!(q > 0 && q < 1)) return;
+    const on = (o, x, y, z) => { tmp.set(x, y, z); if (o) tmp.applyMatrix4(o.matrixWorld); tmp.project(v.camera); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h]; }, cell = (u, r) => on(v.over, (u - 0.5) * 0.067, (0.5 - r) * 0.1451, 0);
+    const k = w / v.canvas.clientWidth, A = on(null, at.x, at.y, at.z), T = cell(0.5, 0), [x0, y0] = cell(0, 0), [x1, y1] = cell(0, 1), len = Math.hypot(x1 - x0, y1 - y0), U = len / 303, big = Math.max(17 * U, 12 * k), start = FONT * len / H; A[1] -= 12 * U;
+    // 字幕のまわりを通るときは、文字が読めるように薄くする
+    const cy = (52 + h / k * 0.04 + 22) * k, half = Math.min(w * 0.46, w * 0.22 + 60 * k), clear = (x, y) => lerp(0.1, 1, smooth(0, 1, Math.hypot(Math.max(0, Math.abs(x - w / 2) - half) / (60 * k), Math.max(0, Math.abs(y - cy) - 16 * k) / (36 * k))));
+    const put = (c, x, y, a, size) => { a *= clear(x, y); if (a < 0.02) return; const s = size * 64 / 50; g.globalAlpha = a; g.drawImage(stamp, digit(c, v.t) * S, c.hot ? S : 0, S, S, x - s / 2, y - s / 2, s, s); }, TAIL = [1, 0.28, 0.1];
+    let got = 0; g.save();
+    for (const c of CELLS) {
+      const s = (q - c.go) / c.up; if (s <= 0) continue;
+      if (s < 1) {   // はじめは漂い、だんだん速く空へ
+        const P = cell(c.u, c.v);
+        for (let z = 2; z >= 0; z--) { const b = s - z * 0.028; if (b <= 0) continue; const e = b ** 2.1, d = Math.sin(b * Math.PI) ** 0.8, o = c.ph + c.spin * b * 5.5; put(c, lerp(P[0], T[0] + c.sky[0] * U, e) + Math.cos(o) * 34 * c.wide * d * U, lerp(P[1], -c.sky[1] * U, e) + (Math.sin(o) * 20 * c.wide - 10) * d * U, TAIL[z], lerp(start, big, Math.sin(Math.min(1, b * 1.3) * Math.PI / 2))); }
+        continue;
+      }
+      const f = (q - c.go - c.up - GAP) / c.down; if (f >= 1) { got++; continue; } if (f <= 0) continue;
+      for (let z = 2; z >= 0; z--) { const b = f - z * 0.024; if (b <= 0) continue; const d = Math.sin(b * Math.PI) ** 0.8, o = c.ph + c.spin * b * 6; put(c, lerp(A[0] + c.from[0] * U, A[0] + c.end[0] * U, b ** 1.7) + Math.cos(o) * 26 * c.wide * d * U, lerp(-c.from[1] * U, A[1] + c.end[1] * U, b ** 1.35) + Math.sin(o) * 20 * c.wide * d * U, TAIL[z] * Math.min(1, b * 6) * (1 - b ** 9), lerp(big, big * 0.36, b ** 3)); }
+    }
+    // 受け取っているあいだ、マイコンがほのかに光る
+    const glow = smooth(0, 40, got) * (1 - smooth(0.95, 1, q)), R = 84 * U;
+    if (glow > 0.01) { const r = g.createRadialGradient(A[0], A[1], 4 * U, A[0], A[1], R); r.addColorStop(0, 'rgba(61,255,138,.34)'); r.addColorStop(1, 'rgba(61,255,138,0)'); g.globalAlpha = glow * (0.8 + 0.2 * Math.sin(v.t * 9)); g.fillStyle = r; g.fillRect(A[0] - R, A[1] - R, 2 * R, 2 * R); }
     g.restore();
   };
   return link;
