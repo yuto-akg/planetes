@@ -23,11 +23,11 @@ const WIDE_MID = 0.133;
 
 const BODY = {
   black: { color: 0x1c1d1d, envMapIntensity: 1.5, roughness: 0.6, coat: 0.45, topCoat: 0.08, sideCoat: 1.35, topDark: 0.6, topRough: 0.24 },
-  white: { color: 0xeeeeea, roughness: 0.7, coat: 0.15, topCoat: 0.1, sideCoat: 1, topDark: 0.96, topRough: 0.1, density: 0, envMapIntensity: 0.62 },
+  white: { color: 0xf6f6f3, roughness: 0.95, coat: 0, topDark: 0.96, topRough: 0, hatch: 0.35, layer: 0.1, density: 0, gain: 1.32 },   // 実物の白い PLA（IMG_6644〜6648）：ほぼ純白、つやなし
 };
 const DIAL = {
   black: { color: 0x070707, roughness: 0.75, plate: 1, density: 0, coat: 0.08, coatRoughness: 0.6, envMapIntensity: 0.32 },
-  white: { color: 0xeeeeea, roughness: 0.8, plate: 1, density: 0, envMapIntensity: 0.55 },
+  white: { color: 0xf6f6f3, roughness: 0.9, plate: 1, density: 0, gain: 1.25 },
 };
 
 export async function createKit({ maxDpr = 1.75 } = {}) {
@@ -48,11 +48,13 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(import.meta.env.BASE_URL + 'models/mark1_r5.glb');
   gltf.scene.updateMatrixWorld(true);
   const src = {}; gltf.scene.children.forEach((o) => { src[o.name] = o; });
+  // 針：文字盤（厚さ 1.5 mm）に開いた三角の穴の裏から貼った、赤い折り紙 1 枚。穴は埋めない（実物写真 IMG_2383・2358）
   const triangle = (() => {
-    const s = new THREE.Shape(); s.moveTo(-2.4, 22); s.lineTo(2.4, 22); s.lineTo(0, 27); s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.scale(0.001, 0.001, 0.001); return g;
+    const s = new THREE.Shape(); s.moveTo(-3.4, 21.2); s.lineTo(3.4, 21.2); s.lineTo(0.62, 27.02); s.lineTo(-0.62, 27.02); s.closePath();
+    const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); g.scale(0.001, 0.001, 0.001); return g;
   })();
-  const red = { color: 0xff5a45, roughness: 0.6, emissive: 0xff2a1a, emissiveIntensity: 0.12 };
+  const shade = new THREE.CircleGeometry(0.0299, 64).rotateX(-Math.PI / 2), shadeMat = new THREE.MeshBasicMaterial({ color: 0x070707 });
+  const red = { color: 0xe8402e, roughness: 0.9, specularIntensity: 0.2, emissive: 0xff2a1a, emissiveIntensity: 0.1 };
 
   // 同じ色の部品は素材を使い回す。1 台だけ薄くしたいとき（own）は専用の素材を作る
   const pool = new Map();
@@ -60,7 +62,7 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     const id = `${part}|${color}|${tag}`;
     if (!pool.has(id)) {
       const m = makePLA({ ...(kind === 'dial' ? DIAL : BODY)[color], ring: part === 'Shell' ? 1 : 0, matteBelow: part === 'Shell' || part === 'Base' ? 8 : -1000 });
-      m.userData.pla.uLocal.value.copy(src[part].matrixWorld); pool.set(id, m);
+      m.color.multiplyScalar((kind === 'dial' ? DIAL : BODY)[color].gain ?? 1); m.userData.pla.uLocal.value.copy(src[part].matrixWorld); pool.set(id, m);
     }
     return pool.get(id);
   };
@@ -79,7 +81,8 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     const meshes = { Shell: part('Shell'), Base: part('Base'), Rotor: part('Rotor') };
     add('Shell', meshes.Shell); add('Base', meshes.Base);
     const dialG = new THREE.Group(); dialG.add(meshes.Rotor); add('Dial', dialG);
-    const needle = new THREE.Mesh(triangle, new THREE.MeshPhysicalMaterial(red)); needle.position.y = 0.0386 - 0.00147; dialG.add(needle);
+    const dark = new THREE.Mesh(shade, shadeMat); dark.position.y = 0.0369; dialG.add(dark);   // 切れ込みの奥は、箱の中の影で暗い（上からだけ見える）
+    const needle = new THREE.Mesh(triangle, new THREE.MeshPhysicalMaterial(red)); needle.position.y = 0.03708; needle.receiveShadow = true; dialG.add(needle);
     let sector = null;
     const std = (name, build) => add(name, build(new THREE.Box3().setFromObject(src[name])));
     if (!lite) std('Battery', buildBattery);

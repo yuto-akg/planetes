@@ -60,7 +60,7 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     psep = b.node('ShaderNodeSeparateXYZ'); b.link(geo.outputs['Position'], psep.inputs[0])
     X, Y, Nz, Zw = sep.outputs[0], sep.outputs[1], nsep.outputs[2], psep.outputs[2]
     up = b.smooth(0.75, 0.95, Nz)
-    base = lin(color_hex); tint = (0.95, 1.0, 1.02) if color_hex < 0x80 else (1.0, 0.995, 0.98)   # 実物の黒はわずかに青緑寄り（写真の側面は RGB 26,30,31）
+    base = lin(color_hex); tint = (0.95, 1.0, 1.02) if color_hex < 0x80 else (1.0, 1.0, 0.99)   # 実物の黒はわずかに青緑寄り（写真の側面は RGB 26,30,31）
     if plate:
         # 文字盤の表：造形台（PEI シート）の型押し。実物写真 IMG_2384 に合わせ、幅 0.3 mm・長さ 0.5〜1.5 mm の
         # 細長いうねり。地は黒く、うねりの肩だけがつやっと光る
@@ -87,18 +87,18 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
         hm = b.math('MULTIPLY', hm, b.smooth(0.0316, 0.0322, r))
         # 斜めの筋は 1 mm くぼんだ面だけ。2 mm の枠（一番高い面）には出さない（実物写真どおり）
         hm = b.math('MULTIPLY', hm, b.math('LESS_THAN', Zw, 0.0427))
-    bump = b.node('ShaderNodeBump', in_Strength=arg('--hs', 1.0), in_Distance=0.00012)
+    bump = b.node('ShaderNodeBump', in_Strength=arg('--hs', 1.0 if color_hex < 0x80 else 0.22), in_Distance=0.00012)
     b.link(b.math('MULTIPLY', wave, hm), bump.inputs['Height'])
     # 側面：横に長い、ごく細い積層の筋（0.2 mm 前後、強さは場所ごとにばらつく）
     side = b.math('SUBTRACT', 1.0, b.smooth(0.1, 0.4, b.math('ABSOLUTE', Nz)))
     mp = b.node('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (45.0, 45.0, 3600.0); b.link(tc.outputs['Object'], mp.inputs['Vector'])
     ln = b.node('ShaderNodeTexNoise', in_Scale=1.0, in_Detail=2.0); b.link(mp.outputs['Vector'], ln.inputs['Vector'])
-    b2 = b.node('ShaderNodeBump', in_Strength=1.0, in_Distance=arg('--ld', 0.00003))
+    b2 = b.node('ShaderNodeBump', in_Strength=1.0, in_Distance=arg('--ld', 0.00003 if color_hex < 0x80 else 0.000005))
     b.link(b.math('MULTIPLY', ln.outputs['Fac'], side), b2.inputs['Height']); b.link(bump.outputs['Normal'], b2.inputs['Normal'])
     b.link(b2.outputs['Normal'], bsdf.inputs['Normal'])
     # 色：上面は暗く
     col = b.math('MULTIPLY', base, b.mix(1.0, top_dark, up))
-    col = b.math('MULTIPLY', col, b.math('ADD', 1.0, b.math('MULTIPLY', b.math('MULTIPLY', wave, hm), arg('--ha', 0.35 if color_hex < 0x80 else 0.05))))
+    col = b.math('MULTIPLY', col, b.math('ADD', 1.0, b.math('MULTIPLY', b.math('MULTIPLY', wave, hm), arg('--ha', 0.35 if color_hex < 0x80 else 0.012))))
     cc = b.node('ShaderNodeCombineColor'); [b.link(b.math('MULTIPLY', col, tint[i]), cc.inputs[i]) for i in range(3)]; b.link(cc.outputs[0], bsdf.inputs['Base Color'])
     rough_o = b.math('ADD', rough, b.math('MULTIPLY', up, top_rough))
     coat_o = b.math('MULTIPLY', coat, b.mix(side_coat, top_coat, up))
@@ -115,8 +115,16 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
 
 BODY = int(arg('--body', '12'), 16)   # 外装の色（灰色の明るさ 16進）。白は c8 前後
 TD = arg('--td', 0.6 if BODY < 0x80 else 0.96)   # 上面の暗さ
-shell_m = pla('Shell', BODY, 0.6, 0.45, 0.08 / 1, 1.35, TD, 0.24, ring=True, matte_below=0.008)
-base_m = pla('Base', BODY, 0.6, 0.45, 0.08, 1.35, TD, 0.24, matte_below=0.008)
+WHITE = BODY >= 0x80   # 実物の白い PLA（IMG_6644〜6648）：ほぼ純白で、つやがなく、積層の筋はほとんど見えない
+if WHITE: TD = arg('--td', 0.78)
+RO, CO, TR = (arg('--wrough', 0.95), 0.0, 0.0) if WHITE else (0.6, 0.45, 0.24)
+shell_m = pla('Shell', BODY, RO, CO, 0.08, 1.35, TD, TR, ring=True, matte_below=0.008)
+base_m = pla('Base', BODY, RO, CO, 0.08, 1.35, TD, TR, matte_below=0.008)
+if WHITE:
+    for mt in (shell_m, base_m):
+        p = mt.node_tree.nodes['Principled BSDF']
+        for l in list(p.inputs['Specular IOR Level'].links): mt.node_tree.links.remove(l)
+        p.inputs['Specular IOR Level'].default_value = 0.12; p.inputs['Roughness'].default_value = 0.95
 dial_m = pla('Dial', int(arg('--dial', '07'), 16), 0.75, 0.08, 1, 1, 1, 0, plate=True)
 for o, mt in ((bpy.data.objects['Shell'], shell_m), (bpy.data.objects['Base'], base_m), (bpy.data.objects['Rotor'], dial_m)):
     o.data.materials.clear(); o.data.materials.append(mt)
@@ -129,18 +137,16 @@ for o, mt in ((bpy.data.objects['Shell'], shell_m), (bpy.data.objects['Base'], b
     wn = o.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.mode = 'FACE_AREA'; wn.weight = 100; wn.keep_sharp = True
     o.select_set(False)
 
-# 針：文字盤の三角の穴（CAD y 22.05〜26.9、頂点が外周側）を下から埋める赤い樹脂
+# 針：文字盤（厚さ 1.5 mm）に開いた三角の穴と、裏から貼った赤い折り紙 1 枚（実物写真 IMG_2383・2358・2377）。
+# 穴は埋めない。紙は文字盤の裏面（z 37.1 mm）にあり、斜めから見ると黒い穴の壁が見える。先端から縁への切れ込みの下には紙がない
 me = bpy.data.meshes.new('Needle'); bm = bmesh.new()
-tri = [(-2.33, 22.05), (2.33, 22.05), (0.0, 26.9)]
-z0, z1 = 0.0371, 0.03857
-vb = [bm.verts.new((x / 1000, y / 1000, z0)) for x, y in tri]; vt = [bm.verts.new((x / 1000, y / 1000, z1)) for x, y in tri]
-bm.faces.new(vt); bm.faces.new(list(reversed(vb)))
-for i in range(3): j = (i + 1) % 3; bm.faces.new((vb[i], vb[j], vt[j], vt[i]))
+paper = [(-3.4, 21.2), (3.4, 21.2), (0.62, 27.02), (-0.62, 27.02)]
+bm.faces.new([bm.verts.new((x / 1000, y / 1000, 0.03708)) for x, y in paper])
 bm.to_mesh(me); bm.free()
 needle = bpy.data.objects.new('Needle', me); sc.collection.objects.link(needle)
 nm = bpy.data.materials.new('Needle'); nm.use_nodes = True; nb = nm.node_tree.nodes['Principled BSDF']
-nb.inputs['Base Color'].default_value = (0.72, 0.035, 0.018, 1) if HL1 else (1.0, lin(0x5a), lin(0x45), 1); nb.inputs['Roughness'].default_value = 0.6
-nb.inputs['Emission Color'].default_value = (1.0, lin(0x2a), lin(0x1a), 1); nb.inputs['Emission Strength'].default_value = 0.04 if HL1 else 0.12
+nb.inputs['Base Color'].default_value = (arg('--red', 0.42), 0.03, 0.016, 1) if HL1 else (1.0, lin(0x5a), lin(0x45), 1); nb.inputs['Roughness'].default_value = 0.9; nb.inputs['Specular IOR Level'].default_value = 0.15
+nb.inputs['Emission Color'].default_value = (1.0, lin(0x2a), lin(0x1a), 1); nb.inputs['Emission Strength'].default_value = 0.0
 me.materials.append(nm)
 needle.visible_diffuse = False; needle.visible_glossy = False   # 縁の内側に赤い色がにじむのを消す（実物写真にはない）
 
@@ -201,8 +207,12 @@ if HL1:   # 影を作らない光を床だけに足して、接地の影を薄�
 gl = bpy.data.lights.new('Glint', 'AREA'); gl.energy = arg('--glint', 2.0); gl.size = 0.12; gl.shape = 'DISK'
 go = bpy.data.objects.new('Glint', gl); sc.collection.objects.link(go); go.location = (-0.22, 0.16, 0.5)
 go.rotation_euler = (Vector((0, 0, 0.038)) - go.location).to_track_quat('-Z', 'Y').to_euler()
-dc = bpy.data.collections.new('DialOnly'); dc.objects.link(bpy.data.objects['Rotor'])
+dc = bpy.data.collections.new('DialOnly'); dc.objects.link(bpy.data.objects['Rotor']); dc.objects.link(needle)
 go.light_linking.receiver_collection = dc
+if WHITE:   # 白だけ：低い斜めの光。真っ白なまま、枠の段差に細い影を出す
+    ws = sun(arg('--ws', 2.5), (-0.35, arg('--wh', 0.13), 0.12), angle=arg('--wa', 6.0)); wc = bpy.data.collections.new('WhiteOnly')
+    for n in ('Shell', 'Base'): wc.objects.link(bpy.data.objects[n])
+    ws.light_linking.receiver_collection = wc
 # 後ろからの光は文字盤に当てない（低い角度で文字盤が白っぽくなるのを防ぐ）
 rc = bpy.data.collections.new('NoDial'); [rc.objects.link(bpy.data.objects[n]) for n in ('Shell', 'Base', 'Needle')]
 rim.light_linking.receiver_collection = rc
