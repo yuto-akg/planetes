@@ -9,7 +9,7 @@ export function numberPlate(scale = 3) {
   const w = 240, h = 84, canvas = document.createElement('canvas'); canvas.width = w * scale; canvas.height = h * scale; const g = canvas.getContext('2d', { willReadFrequently: true }); let now = null;
   g.scale(scale, scale); g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = sys(200, 66.3);
   const set = (rad) => {   // 数字が変わったときだけ描き直す
-    const n = ((Math.round(rad / D2R) % 360) + 360) % 360; if (n === now) return false; now = n;
+    const n = (((Math.round(rad / D2R * 10) % 3600) + 3600) % 3600 / 10).toFixed(1); if (n === now) return false; now = n;
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillText(n, w / 2, h / 2); const x = w / 2 + g.measureText(n).width / 2; g.textAlign = 'left'; g.fillText('°', x, h / 2); g.textAlign = 'center'; return true;
   };
   return { canvas, w, h, y: 538, set };
