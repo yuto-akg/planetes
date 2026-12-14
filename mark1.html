@@ -67,8 +67,18 @@
   <!-- 強み 2：手の中にある、本物の針 -->
   <section class="reveal" id="reveal" aria-label="アプリと Mark 1 の連動">
     <div class="reveal-pin">
-      <canvas class="view" id="gl-reveal" role="img" aria-label="アプリの画面が引いていくと、スマホと Mark 1 が並んで同じ方角を指している"></canvas>
-      <p class="reveal-cap" data-en="A needle in the app. <br>A real one in your hand.">アプリの針と、<br>本物の針。</p>
+      <canvas class="view" id="gl-reveal" role="img" aria-label="スマホで目的地を選ぶと、角度がクラウドを通ってマイコンに届き、Mark 1 が組み上がって、スマホと同じ方角を指す"></canvas>
+      <div class="reveal-cap">
+        <h2 data-en="A needle in the app. <br>A real one in your hand.">アプリの針と、<br>本物の針。</h2>
+        <ol>
+          <li data-en="Pick where you want to go.">行きたい場所を、選びます。</li>
+          <li data-en="Your phone works out the angle.">スマホが、目的地の角度を計算します。</li>
+          <li data-en="The angle flies through the cloud.">角度が、クラウドを通って飛んでいきます。</li>
+          <li data-en="The microcontroller receives it.">マイコンが、受け取ります。</li>
+          <li data-en="The dial comes to life.">文字盤が、動き出します。</li>
+          <li data-en="Turn them together. Both point to your destination.">スマホと一緒に向きを変えても、指すのは目的地。</li>
+        </ol>
+      </div>
       <small data-en="Simulated">イメージです</small>
     </div>
   </section>
@@ -110,6 +120,7 @@
       <h2 data-en="December 8.<br>Turning with the shell on.">12月8日、<br>外装をつけて回った。</h2>
       <p data-en="The battery, microcontroller, servo and gears all fit inside one box.">電池、マイコン、サーボ、歯車が、1つの箱に収まりました。</p></article>
     <a class="button" href="./gallery" data-en="See more in the gallery">ギャラリーで、写真と動画を見る</a>
+    <p class="real-note" data-en="Full-circle linkage with the PLANETES app is still being tested.">PLANETES アプリとの全方位の連動は、まだテスト中です。</p>
   </section>
 
   <!-- 本人の言葉。チャットのように、1 つずつ届く -->
@@ -122,17 +133,6 @@
       <li class="q" data-wait="1300"><p data-en="So, is it finished?">では、これで完成ですか？</p></li>
       <li class="a" data-wait="2900"><p data-en="Not even close. More, more, more!!">まだ全然。もっともっともっと！！</p></li>
     </ol>
-  </section>
-
-  <!-- 針が向くまで -->
-  <section class="how band" id="how">
-    <h2 lang="en">How it points.</h2>
-    <ol class="how-steps">
-      <li class="tile"><h3 data-en="Your phone works it out">スマホが計算する</h3><p data-en="The PLANETES app takes your GPS position and your destination, and works out the direction.">PLANETES アプリが、GPS の現在地と目的地から「目的地はどの方角か」を計算します。</p></li>
-      <li class="tile"><h3 data-en="Wi-Fi carries it">Wi-Fi で届ける</h3><p data-en="The angle goes to ATOM Lite, the small computer inside.">計算した角度を、本体の小さなコンピューター ATOM Lite に送ります。</p></li>
-      <li class="tile"><h3 data-en="The needle turns">針が向く</h3><p data-en="ATOM Lite moves the servo, and the gears turn the dial toward your destination.">ATOM Lite がサーボを動かし、歯車を通して文字盤を目的地の方向へ回します。</p></li>
-    </ol>
-    <p class="status tile"><span class="status-dot" aria-hidden="true"></span><span data-en="On December 8, 2026, Mark 1 r5 was assembled with its shell and turned by motor from a test app. Full-circle linkage with the PLANETES app is still being tested.">2026年12月8日、Mark 1 r5 を外装付きで組み立て、試験用アプリからの電動回転を確認しました。PLANETES アプリとの全方位の連動は検証中です。</span></p>
   </section>
 
   <!-- APP -->

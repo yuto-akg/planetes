@@ -154,14 +154,17 @@ main section .hl-ctl button, main section .cl button, main section .cl a { point
 .bar.on-black { --bg: #000; --fg: #f5f5f7; --sub: #a1a1a6; --line: #2d2d30; color: #f5f5f7; }
 .bar.is-clear:not(:has(.is-open)) { --sub: var(--fg); }   /* 光の途中でも小さい文字が埋もれないように */
 
-/* 画面のドアップから引く */
-.reveal { height: 320svh; position: relative; }
+/* アプリの針と、本物の針：字幕が 1 つずつ入れ替わり、最後に見出しが出る */
+.reveal { height: 640svh; position: relative; }
 .reveal-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .reveal-pin::before { content: ''; position: absolute; inset: 0; background: #000; opacity: calc(1 - var(--k, 0)); }
 .reveal canvas { position: absolute; inset: 0; }
-.reveal-cap { position: absolute; left: 0; right: 0; top: 10.5svh; text-align: center; font: 700 clamp(24px, 2.9vw, 42px)/1.35 var(--ja); opacity: var(--c, 0); }
-html[lang="en"] .reveal-cap { font-family: var(--latin); font-weight: 600; line-height: 1.12; letter-spacing: -.02em; }
-.reveal small { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; color: var(--sub); font-size: 12px; opacity: var(--c, 0); }
+.reveal-cap { position: absolute; left: var(--gut); right: var(--gut); top: calc(52px + 4svh); text-align: center; color: #f5f5f7; } .is-light .reveal-cap { color: var(--fg); }
+.reveal-cap h2 { margin: 0; font: 700 clamp(24px, 2.9vw, 42px)/1.35 var(--ja); opacity: 0; transition: opacity .5s; } .reveal-cap h2[lang="en"] { font-family: var(--latin); font-weight: 600; line-height: 1.12; letter-spacing: -.02em; }
+.reveal-cap ol { list-style: none; margin: 0; padding: 0; } .reveal-cap li { position: absolute; left: 0; right: 0; top: .2em; font-weight: 700; font-size: clamp(19px, 2.1vw, 30px); line-height: 1.5; word-break: auto-phrase; opacity: 0; transform: translateY(8px); transition: opacity .35s, transform .5s; }
+.reveal-cap li.is-on { opacity: 1; transform: none; } .is-end .reveal-cap h2 { opacity: 1; }
+.reveal-cap li:last-child { position: static; margin-top: 8px; font-size: clamp(15px, 1.3vw, 18px); font-weight: 500; color: var(--sub); }
+.reveal small { position: absolute; left: 0; right: 0; bottom: 20px; text-align: center; color: #a1a1a6; font-size: 12px; } .is-light.reveal small { color: var(--sub); }
 
 @media (min-width: 900px) { .reveal-cap br { display: none; } }
 

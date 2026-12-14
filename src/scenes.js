@@ -2,6 +2,7 @@
 import { blackout, makeLamps } from './blackout.js';
 import { makeWord, makeStage, TW, TEXT_W } from './opening-stage.js';
 import { createKit, dragSpin, clamp, smooth, damp, angDamp, lerp } from './kit.js';
+import { addLinkScene } from './link-scene.js';
 
 const TAU = Math.PI * 2, FRONT = 19 * Math.PI / 180;
 const outExpo = (x) => (x >= 1 ? 1 : 1 - 2 ** (-10 * x));
@@ -109,27 +110,8 @@ export async function initScenes({ reduced }) {
     },
   }));
 
-  // ---- 画面のドアップから引くと、スマホと Mark 1 が一緒に回っている ----
-  const reveal = { p: 0 };
-  kit.addView({
-    canvas: $('#gl-reveal'),
-    init(v) {
-      v.ph = kit.makePhone(); v.flat = new kit.THREE.Group(); v.ph.root.rotation.x = -Math.PI / 2; v.flat.add(v.ph.root); v.u = kit.makeUnit();
-      v.ps = kit.makeShadow(0.2); v.ps.scale.x = 0.56; v.pg = new kit.THREE.Group(); v.pg.add(v.ps); v.sh = kit.makeShadow(); v.h = 0;
-      v.group.add(v.flat, v.u.root, v.pg, v.sh);
-    },
-    update(v, t, dt) {
-      const p = reduced ? 1 : reveal.p, k = smooth(0.2, 0.82, p), asp = v.camera.aspect, a = reduced ? 0.5 : Math.sin(t * 0.75) * 0.5 * (1 + 0.9 * (1 - k)) + Math.sin(t * 0.31) * 0.2;
-      v.ph.glass.material.opacity = 0.32 * smooth(0.5, 1, k);
-      v.h = angDamp(v.h, -a, reduced ? 60 : 9, dt);
-      const px = -0.064 * k, mx = lerp(0.18, 0.06, k), near = 0.061 / (0.4987 * asp), far = 0.47 * Math.max(1, 1.5 / asp), off = 0.0215 * (1 - k);
-      v.flat.position.set(px, -0.0172, 0); v.pg.position.set(px, -0.0217, 0); v.u.root.position.x = v.sh.position.x = mx; v.sh.position.y = -0.0217;
-      v.flat.rotation.y = v.pg.rotation.y = v.u.root.rotation.y = a; v.u.setHeading(v.h); v.ph.draw(a);
-      // はじめはカメラがスマホと一緒に回る（画面の中だけが動いて見える）。引くにつれて机の上から見る目になる
-      v.look(a * (1 - k) - 0.14 * k, lerp(1.56, 0.8, smooth(0.35, 1, k)), near * (far / near) ** k,
-        { target: [px * (1 - k) - off * Math.sin(a), lerp(-0.0125, -0.006, k), -off * Math.cos(a)], y: 0.055 * k, minAspect: 0.01 });
-    },
-  });
+  // ---- アプリの針と、本物の針 ----
+  const reveal = addLinkScene(kit, $('#gl-reveal'), { reduced });
 
   // ---- 組み替え：浮き上がって分かれ、中身だけを残して外の色が入れ替わる ----
   const SKIN = ['Shell', 'Dial', 'Base', 'Lid', 'SectorP'], MIX = [['black', 'black'], ['white', 'black'], ['white', 'white'], ['black', 'white']];
@@ -178,7 +160,7 @@ export async function initScenes({ reduced }) {
   // show: はっきり見せる部品（省略 = 全部）、ghost: それ以外の濃さ、dial: 文字盤だけの濃さ
   const S = {
     whole: { az: 0, el: FRONT, dist: 0.27 },
-    size: { az: 0, el: 0.3, dist: 0.3, dims: 1 },
+    size: { az: 0, el: 0.3, dist: innerWidth < 900 ? 0.38 : 0.3, dims: 1 },
     colors: { az: 0, el: FRONT, dist: 0.27 },
     modular: { az: 0.35, el: 0.22, dist: 0.56, ex: 1 },
     dial: { az: 0.25, el: 1.02, dist: 0.215, target: [0, 0.015, 0] },

@@ -61,8 +61,8 @@ export function initTop({ reduced }) {
   setText($('.cl-now', ui), ...colorNow('black', 'black'));
 
   // ---- トップ：光と本体は scenes.js が描く。ここでは文字の位置と、ヘッダーの白黒だけを合わせる ----
-  const top = $('#hero'), word = $('.top-word'), bar = $('#bar'); let heroP = reduced ? 1 : 0, dark = null, heldAt = 0, litAt = 0;
-  const night = (on) => { if (on !== dark) { dark = on; bar.classList.toggle('on-black', on); $('meta[name="theme-color"]')?.setAttribute('content', on ? '#000000' : '#f5f5f7'); } };
+  const top = $('#hero'), word = $('.top-word'), bar = $('#bar'); let heroP = reduced ? 1 : 0, dark = null, heldAt = 0, litAt = 0, linkDark = false;   // linkDark: 「アプリの針と、本物の針」の黒い場面にいる
+  const night = (on) => { if (on !== dark) { dark = on; bar.classList.toggle('on-black', on || linkDark); $('meta[name="theme-color"]')?.setAttribute('content', on ? '#000000' : '#f5f5f7'); } };
   const LIT = 2.256 / 3.6;   // トップの長さ 360svh のうち、光が明けるまでの分。残りは明けた画面のまま止まる
   const onHero = (p) => { heroP = p; if (S) S.hero.p = clamp01(p / LIT); bar.classList.toggle('is-clear', p < 1); if (p >= 1) night(false); };
   const drawHero = ({ p, word: w }) => {
@@ -79,13 +79,15 @@ export function initTop({ reduced }) {
     heldAt ||= now;
     return (litAt && now - litAt > 900) || now - heldAt > 2500 ? delta : Math.max(0, end - target);
   };
+  const STEPS = [0.03, 0.17, 0.33, 0.48, 0.58, 0.82], steps = $$('.reveal-cap li');   // 字幕が替わる位置。link-scene.js の動きに合わせる
   let revealP = reduced ? 1 : 0;
   const drawReveal = (p) => {
     revealP = p; if (S) S.reveal.p = p;
-    const el = $('#reveal'); el.style.setProperty('--k', clamp01((p - 0.3) / 0.22)); el.style.setProperty('--c', clamp01((p - 0.72) / 0.14));
+    const el = $('#reveal'), now = STEPS.findLastIndex((s) => p >= s); el.style.setProperty('--k', clamp01((p - 0.57) / 0.09)); el.classList.toggle('is-light', p > 0.61);
+    steps.forEach((li, i) => li.classList.toggle('is-on', i === now)); el.classList.toggle('is-end', now === steps.length - 1);
   };
   drawReveal(revealP);
-  if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top 26px', end: () => `+=${innerHeight * 0.85}`, toggleClass: { targets: '#bar', className: 'on-black' } });
+  if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top 26px', end: () => `+=${innerHeight * 5.4 * 0.61}`, onToggle: (st) => { linkDark = st.isActive; bar.classList.toggle('on-black', linkDark || !!dark); } });
   if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top top', end: 'bottom bottom', onUpdate: (st) => drawReveal(st.progress), onRefresh: (st) => drawReveal(st.progress) });
   if (!reduced) ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom bottom', onUpdate: (st) => onHero(st.progress), onRefresh: (st) => onHero(st.progress) });
   else night(false);

@@ -39,7 +39,7 @@ a { color: inherit; }
 .skip:focus { left: 8px; }
 
 /* 見出しの共通形 */
-.idea-en, .inside-text h2, .teardown-head h2, .how h2, .app-text h2, .series h2, .journal-head h2, .research h2 {
+.idea-en, .inside-text h2, .teardown-head h2, .app-text h2, .series h2, .journal-head h2, .research h2 {
   font-family: var(--latin); font-weight: 600; letter-spacing: -.03em; line-height: 1;
 }
 
@@ -184,17 +184,6 @@ main section a, main section button, main section .journal-track, main section .
 @media (max-width: 760px) { .specs > div { grid-column: span 2; } }
 
 /* ---------- how ---------- */
-.how { padding: 16svh 0 0; }
-.how h2 { font-size: clamp(40px, 5.6vw, 76px); }
-.how-steps { list-style: none; padding: 0; margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: h; }
-.how-steps li { counter-increment: h; padding: 34px 30px 38px; position: relative; }
-.how-steps li::before { content: counter(h); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--bg); font: 600 15px/1 var(--latin); color: var(--brass-ink); margin-bottom: 28px; }
-.how-steps li:last-child::before { background: var(--needle); color: #fff; }
-.how-steps h3 { font-size: 22px; font-weight: 700; }
-.how-steps p { margin-top: 10px; color: var(--sub); font-size: 16px; }
-.status { margin-top: 16px; padding: 22px 28px; display: flex; gap: 14px; align-items: baseline; font-size: 15px; color: var(--sub); }
-.status-dot { flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--brass); box-shadow: 0 0 0 4px rgba(198, 160, 110, .22); transform: translateY(-1px); }
-@media (max-width: 760px) { .how-steps { grid-template-columns: 1fr; } }
 
 /* ---------- app（ここだけ暗い面） ---------- */
 .app { padding: 26svh var(--gut); max-width: var(--max); margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: clamp(40px, 8vw, 120px); align-items: center; }
