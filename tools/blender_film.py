@@ -60,7 +60,7 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
     psep = b.node('ShaderNodeSeparateXYZ'); b.link(geo.outputs['Position'], psep.inputs[0])
     X, Y, Nz, Zw = sep.outputs[0], sep.outputs[1], nsep.outputs[2], psep.outputs[2]
     up = b.smooth(0.75, 0.95, Nz)
-    base = lin(color_hex); tint = (0.95, 1.0, 1.02) if color_hex < 0x80 else (1.0, 1.0, 0.99)   # 実物の黒はわずかに青緑寄り（写真の側面は RGB 26,30,31）
+    base = lin(color_hex); tint = (0.95, 1.0, 1.02) if color_hex < 0x80 else (1.0, arg('--wg', 0.975), arg('--wb', 0.92))   # 実物の黒はわずかに青緑寄り（写真の側面は RGB 26,30,31）
     if plate:
         # 文字盤の表：造形台（PEI シート）の型押し。実物写真 IMG_2384 に合わせ、幅 0.3 mm・長さ 0.5〜1.5 mm の
         # 細長いうねり。地は黒く、うねりの肩だけがつやっと光る
@@ -116,7 +116,7 @@ def pla(name, color_hex, rough, coat, top_coat, side_coat, top_dark, top_rough, 
 BODY = int(arg('--body', '12'), 16)   # 外装の色（灰色の明るさ 16進）。白は c8 前後
 TD = arg('--td', 0.6 if BODY < 0x80 else 0.96)   # 上面の暗さ
 WHITE = BODY >= 0x80   # 実物の白い PLA（IMG_6644〜6648）：ほぼ純白で、つやがなく、積層の筋はほとんど見えない
-if WHITE: TD = arg('--td', 0.78)
+if WHITE: TD = arg('--td', 0.80)
 RO, CO, TR = (arg('--wrough', 0.95), 0.0, 0.0) if WHITE else (0.6, 0.45, 0.24)
 shell_m = pla('Shell', BODY, RO, CO, 0.08, 1.35, TD, TR, ring=True, matte_below=0.008)
 base_m = pla('Base', BODY, RO, CO, 0.08, 1.35, TD, TR, matte_below=0.008)
@@ -220,7 +220,7 @@ go.rotation_euler = (Vector((0, 0, 0.038)) - go.location).to_track_quat('-Z', 'Y
 dc = bpy.data.collections.new('DialOnly'); dc.objects.link(bpy.data.objects['Rotor']); dc.objects.link(needle)
 go.light_linking.receiver_collection = dc
 if WHITE:   # 白だけ：低い斜めの光。真っ白なまま、枠の段差に細い影を出す
-    ws = sun(arg('--ws', 2.5), (-0.35, arg('--wh', 0.13), 0.12), angle=arg('--wa', 6.0)); wc = bpy.data.collections.new('WhiteOnly')
+    ws = sun(arg('--ws', 1.6), (-0.35, arg('--wh', 0.13), 0.12), angle=arg('--wa', 14.0)); wc = bpy.data.collections.new('WhiteOnly')
     for n in ('Shell', 'Base'): wc.objects.link(bpy.data.objects[n])
     ws.light_linking.receiver_collection = wc
 # 後ろからの光は文字盤に当てない（低い角度で文字盤が白っぽくなるのを防ぐ）
