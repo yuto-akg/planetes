@@ -150,11 +150,21 @@ nb.inputs['Emission Color'].default_value = (1.0, lin(0x2a), lin(0x1a), 1); nb.i
 me.materials.append(nm)
 needle.visible_diffuse = False; needle.visible_glossy = False   # 縁の内側に赤い色がにじむのを消す（実物写真にはない）
 
+# 文字盤のすき間・切れ込みの奥：箱の中は影で暗い。白い筐体の内側に光が当たって、縁に白いかけらが見えるのを防ぐ
+bpy.ops.mesh.primitive_circle_add(vertices=96, radius=0.0318, fill_type='NGON', location=(0, 0, 0.0366)); inside = bpy.context.active_object; inside.name = 'Inside'
+im = bpy.data.materials.new('Inside'); im.use_nodes = True; ib = im.node_tree.nodes['Principled BSDF']
+ib.inputs['Base Color'].default_value = (0.003, 0.003, 0.003, 1); ib.inputs['Roughness'].default_value = 1.0; ib.inputs['Specular IOR Level'].default_value = 0.0
+inside.data.materials.append(im)
+# 縁の下のすき間（内側 r 29 mm、下端 z 40.1 mm、奥の壁 r 34.75 mm）の手前に、暗い輪を立てる
+bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=0.0304, depth=0.0035, end_fill_type='NOTHING', location=(0, 0, 0.03835)); ring = bpy.context.active_object; ring.name = 'InsideRing'
+ring.data.materials.append(im)
+
 # 階層：本体（向き）→ 文字盤（針の向き）
 body = bpy.data.objects.new('Body', None); sc.collection.objects.link(body)
 dial = bpy.data.objects.new('DialRig', None); sc.collection.objects.link(dial); dial.parent = body
 for name in ('Shell', 'Base'): bpy.data.objects[name].parent = body
 for o in (bpy.data.objects['Rotor'], needle): o.parent = dial
+inside.parent = body; ring.parent = body
 
 # ---- 床（影だけ写す）と光：three.js の撮影スタジオと同じ配置・明るさ ----
 bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); floor = bpy.context.active_object
