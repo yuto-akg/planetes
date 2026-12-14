@@ -54,7 +54,7 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); g.scale(0.001, 0.001, 0.001); return g;
   })();
   const shade = new THREE.CircleGeometry(0.0299, 64).rotateX(-Math.PI / 2), shadeMat = new THREE.MeshBasicMaterial({ color: 0x070707 });
-  const red = { color: 0xe8402e, roughness: 0.9, specularIntensity: 0.2, emissive: 0xff2a1a, emissiveIntensity: 0.1 };
+  const red = { color: 0xb8411f, roughness: 0.9, specularIntensity: 0.2, emissive: 0xff3a14, emissiveIntensity: 0.03 };
 
   // 同じ色の部品は素材を使い回す。1 台だけ薄くしたいとき（own）は専用の素材を作る
   const pool = new Map();
