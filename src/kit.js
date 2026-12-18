@@ -189,7 +189,7 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     const plate = (o, n) => { const m = new THREE.Mesh(o.geo, o.mat); m.renderOrder = n; m.position.z = n * 0.06; dial.add(m); return m; };
     const ring = plate(app.ring, 1), labels = app.labels.map((l) => Object.assign(plate(l, 2), { l })), tri = plate(app.needle, 3), disc = plate(app.disc, 4); plate(app.front, 5);
     const num = numberPlate(), nt = new THREE.CanvasTexture(num.canvas); nt.colorSpace = THREE.SRGBColorSpace; nt.anisotropy = 8;
-    plate({ geo: new THREE.PlaneGeometry(num.w, num.h), mat: new THREE.MeshBasicMaterial({ map: nt, transparent: true, depthWrite: false, toneMapped: false }) }, 1).position.y = app.cy - app.top - num.y;
+    plate({ geo: new THREE.PlaneGeometry(num.w, num.h), mat: new THREE.MeshBasicMaterial({ map: nt, transparent: true, depthWrite: false, toneMapped: false }) }, 1).position.y = app.cy - num.y;
     // needle: 画面の上から時計回りに見た目的地の向き（rad）。level: 中央の丸のずれ（pt）
     const draw = (needle, level = [0, 0]) => {
       const rot = needle - app.bearing; ring.rotation.z = -rot; if (num.set(needle)) nt.needsUpdate = true;

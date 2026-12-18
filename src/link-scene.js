@@ -2,7 +2,7 @@
 import { clamp, smooth, angDamp, lerp } from './kit.js';
 
 // 場面の区切りは、top.js の STEPS（字幕）と合わせてある
-const W = 390, H = 844, NAME_Y = 135, RES = 1.5;   // W, H, NAME_Y：appscreen.js の画面の寸法（pt）
+const W = 390, H = 844, NAME_Y = 102, RES = 1.5;   // W, H, NAME_Y：appscreen.js の画面の寸法（pt）
 const span = (p, a, b) => clamp((p - a) / (b - a));
 // 組み立ての順番：[部品, 始まり, 終わり, 入ってくる向き（m）]。マイコンは、歯車のあとに自分で入る
 const PARTS = [

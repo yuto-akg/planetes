@@ -193,11 +193,11 @@ main section a, main section button, main section .journal-track, main section .
 .app-tile > p { position: absolute; z-index: 1; margin: 0; left: 40px; right: 40px; font-size: clamp(20px, 2vw, 27px); font-weight: 700; line-height: 1.5; text-wrap: balance; word-break: auto-phrase; }
 .app-tile small { position: absolute; left: 40px; bottom: 26px; color: #a1a1a6; font-size: 12px; }
 .is-live.app-tile { grid-column: 1 / -1; height: min(640px, 84svh); min-height: 500px; } .is-live.app-tile > p { top: 0; bottom: 0; right: auto; width: 12.5em; height: fit-content; margin-block: auto; left: 8%; font-size: clamp(24px, 3vw, 42px); line-height: 1.4; } .is-live.app-tile small { left: 8%; } .app-tile canvas { position: absolute; inset: 0; }
-.is-start > p { top: 38px; text-align: center; } .is-pick > p { bottom: 38px; text-align: center; }
+.is-pick > p { top: 38px; text-align: center; } .is-start > p { bottom: 38px; text-align: center; }
 /* スマホの枠：中の画面は、本物のアプリを撮ったもの */
 .phone { position: absolute; left: 50%; width: 290px; margin-left: -145px; aspect-ratio: 390 / 844; border-radius: 48px; background: #000; overflow: hidden; box-shadow: 0 0 0 2px #0a0a0b, 0 0 0 5px #48484c; }
 .phone::before { content: ''; position: absolute; left: 50%; top: 9px; width: 84px; height: 24px; margin-left: -42px; border-radius: 99px; background: #0c0c0e; z-index: 1; } .phone img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; }
-.is-pick .phone { bottom: 146px; } .is-start .phone { top: 152px; }
+.is-pick .phone { top: 152px; } .is-start .phone { bottom: 146px; }
 .is-open.app-tile { grid-column: 1 / -1; height: auto; display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 44px 8%; } .is-open p { margin: 0; font-size: clamp(20px, 2vw, 27px); font-weight: 700; line-height: 1.5; max-width: 15em; word-break: auto-phrase; } .is-open .button { margin-top: 24px; } .is-open img { border-radius: 18px; flex: none; }
 .button { display: inline-block; margin-top: 34px; padding: 15px 26px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 700; text-decoration: none; }
 .button.is-pending { background: transparent; color: var(--sub); border: 1px solid var(--line); cursor: default; }
