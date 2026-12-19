@@ -58,7 +58,7 @@ export async function initScenes({ reduced }) {
   // 1. 本体：横から上へのぞき込み、針が止まる。最後に速く回って黒と白が入れ替わる
   hl.push(kit.addView({
     canvas: $('#gl-hl-body'),
-    init(v) { v.u = kit.makeUnit(); v.group.add(v.u.root); v.sh = kit.makeShadow(); v.sh.position.y = -0.0217; v.group.add(v.sh); v.dur = 16; },
+    init(v) { v.u = kit.makeUnit({ skin: true }); v.group.add(v.u.root); v.sh = kit.makeShadow(); v.sh.position.y = -0.0217; v.group.add(v.sh); v.dur = 16; },
     update(v, t) {
       const L = 8, lap = Math.floor(t / L), q = reduced ? 3.4 : t % L;
       const up = smooth(0.8, 3, q) * (1 - smooth(4.6, 6.6, q)), spin = smooth(6.9, 7.9, q);
@@ -96,9 +96,9 @@ export async function initScenes({ reduced }) {
   hl.push(kit.addView({
     canvas: $('#gl-hl-link'),
     init(v) {
-      v.u = kit.makeUnit(); v.ph = kit.makePhone(); v.flat = new kit.THREE.Group(); v.ph.root.rotation.x = -Math.PI / 2; v.flat.add(v.ph.root);
+      v.u = kit.makeUnit({ skin: true }); v.ph = kit.makePhone(); v.flat = new kit.THREE.Group(); v.ph.root.rotation.x = -Math.PI / 2; v.flat.add(v.ph.root);
       v.u.root.position.x = 0.06; v.flat.position.x = -0.062; v.group.add(v.u.root, v.flat);
-      v.sh = kit.makeShadow(); v.sh.position.set(0.06, -0.0217, 0); v.group.add(v.sh); v.dur = 9; v.h = 0;
+      v.sh = kit.makeShadow(); v.sh.position.set(0.06, -0.0217, 0); v.group.add(v.sh); v.dur = 9; v.h = 0; v.skinArea = 0.15;
       v.flat.position.y = -0.0172; v.ps = kit.makeShadow(0.2); v.ps.scale.x = 0.56; v.pg = new kit.THREE.Group(); v.pg.add(v.ps); v.pg.position.set(-0.062, -0.0217, 0); v.group.add(v.pg);
     },
     update(v, t, dt) {
@@ -112,7 +112,7 @@ export async function initScenes({ reduced }) {
   // 4. 中身：最初からバラバラ。勢いよく集まり、最後はゆっくり（iPhone 17 Pro の分解の見せ方）
   hl.push(kit.addView({
     canvas: $('#gl-hl-inside'),
-    init(v) { v.u = kit.makeUnit({ full: true }); v.ax = new kit.THREE.Group(); v.ax.rotation.z = -Math.PI / 2; v.ax.add(v.u.root); v.group.add(v.ax); v.dur = 8; },
+    init(v) { v.u = kit.makeUnit({ full: true, skin: true }); v.ax = new kit.THREE.Group(); v.ax.rotation.z = -Math.PI / 2; v.ax.add(v.u.root); v.group.add(v.ax); v.dur = 8; v.skinArea = 0.2; },
     update(v, t) {
       const q = reduced ? 1.2 : t % 8, a = q < 5.2 ? lerp(1, 0.76, outExpo(q / 5.2)) : lerp(0.76, 1, smooth(5.2, 7.9, q));
       v.u.setExplode(a, 1); v.u.root.rotation.y = -1.75; v.u.setHeading(0.8);
@@ -127,13 +127,13 @@ export async function initScenes({ reduced }) {
   const SKIN = ['Shell', 'Dial', 'Base', 'Lid', 'SectorP'], mod = { p: 0 };
   kit.addView({
     canvas: $('#gl-mod'),
-    init(v) { v.u = kit.makeUnit({ full: true, own: true }); v.group.add(v.u.root); v.sh = kit.makeShadow(); v.sh.material = v.sh.material.clone(); v.sh.position.y = -0.0217; v.group.add(v.sh); v.k = 0; v.white = null; },
+    init(v) { v.u = kit.makeUnit({ full: true, own: true, skin: true }); v.group.add(v.u.root); v.sh = kit.makeShadow(); v.sh.material = v.sh.material.clone(); v.sh.position.y = -0.0217; v.group.add(v.sh); v.k = 0; v.white = null; v.skinArea = 0.16; },
     update(v, t, dt) {
       // スクロールで、分かれる → 見えなくなったところで色が替わる → 白い外装で閉じる
       const p = v.k = reduced ? 1 : damp(v.k, mod.p, 9, dt), white = p > 0.5;
       if (v.white !== white) { v.white = white; v.u.setColors(white ? 'white' : 'black', 'black'); }
       const open = smooth(0.06, 0.38, p) * (1 - smooth(0.62, 0.92, p)), f = 1 - smooth(0.4, 0.49, p) * (1 - smooth(0.51, 0.6, p));
-      v.u.setExplode(open * 0.62); for (const n of SKIN) v.u.setFade(n, f);
+      v.skinK = f; v.u.setExplode(open * 0.62); for (const n of SKIN) v.u.setFade(n, f);
       v.u.root.rotation.y = 0.4 + p * TAU / 2 + (reduced ? 0 : Math.sin(t * 0.4) * 0.05); v.u.setHeading(-p * TAU / 2 + (reduced ? 0.6 : Math.sin(t * 0.7) * 0.9));   // 本体が回っても、三角は見える側に残す
       v.sh.material.opacity = 1 - clamp(open * 3); v.look(0, lerp(0.42, 0.2, open), lerp(0.3, 0.45, open), { minAspect: 0.95 });
     },
@@ -144,7 +144,7 @@ export async function initScenes({ reduced }) {
   kit.addView({
     canvas: $('#gl-gear'),
     init(v) {
-      v.u = kit.makeUnit({ full: true, own: true }); v.group.add(v.u.root); v.k = gear.p;
+      v.u = kit.makeUnit({ full: true, own: true, skin: true }); v.group.add(v.u.root); v.k = gear.p;
       for (const [n, f] of [['Shell', 0.1], ['Base', 0.07], ['Battery', 0.07], ['AtomLite', 0.07], ['Lid', 0.07], ['Dial', 0.34]]) v.u.setFade(n, f);
     },
     update(v, t, dt) {
@@ -159,7 +159,7 @@ export async function initScenes({ reduced }) {
   // ---- 最後：角で立つ ----
   kit.addView({
     canvas: $('#gl-end'),
-    init(v) { v.b = kit.makeBalanced(kit.makeUnit()); v.group.add(v.b.root); },
+    init(v) { v.b = kit.makeBalanced(kit.makeUnit({ skin: true })); v.group.add(v.b.root); v.skinArea = 0.12; v.skinK = 0.35; },
     update(v, t) { v.b.sway(reduced ? 0 : t); v.look(0, 0.16, 0.27, { target: [0, 0.04, 0], minAspect: 0.9 }); },
   });
 
@@ -185,7 +185,7 @@ export async function initScenes({ reduced }) {
   const closer = kit.addView({
     canvas: $('#gl-closer'),
     init(v) {
-      v.u = kit.makeUnit({ full: true, own: true }); v.ax = new kit.THREE.Group(); v.ax.add(v.u.root); v.group.add(v.ax);
+      v.u = kit.makeUnit({ full: true, own: true, skin: true }); v.ax = new kit.THREE.Group(); v.ax.add(v.u.root); v.group.add(v.ax);
       v.sh = kit.makeShadow(); v.sh.position.y = -0.0217; v.group.add(v.sh);
       v.ph = kit.makePhone(); v.flat = new kit.THREE.Group(); v.ph.root.rotation.x = -Math.PI / 2; v.flat.add(v.ph.root); v.flat.position.y = -0.012; v.group.add(v.flat);
       v.c = { az: 0, el: FRONT, dist: 0.27, tx: 0, ty: 0, tz: 0, x: mobile() ? 0 : 0.14, w: 0, ex: 0, rot: 0, ph: 0, head: 0, dims: 0 };
@@ -206,7 +206,7 @@ export async function initScenes({ reduced }) {
         if (C.flip >= 1) { C.pend = null; C.flip = 0; flip = 0; }
       }
       const link = reduced ? 0.3 : Math.sin(t * 0.8) * 0.6, yaw = spin.yaw + flip + link * c.ph;
-      v.ax.rotation.z = c.rot; c.w = damp(c.w, C.axis === 'h' ? 1 : 0, k, dt); v.u.root.rotation.y = yaw - 1.75 * c.w * clamp(c.ex); v.u.setExplode(c.ex, c.w);
+      v.ax.rotation.z = c.rot; c.w = damp(c.w, C.axis === 'h' ? 1 : 0, k, dt); v.u.root.rotation.y = yaw - 1.75 * c.w * clamp(c.ex); v.u.setExplode(c.ex, c.w); v.skinArea = c.ex > 0.01 ? 0.2 : 0.07;
       // 針：歯車と文字盤では探すように動き、連動では同じ方向を保つ
       const want = C.state === 'app' ? -link : C.state === 'gears' || C.state === 'servo' ? Math.sin(t * 0.9) * 2.4
         : C.state === 'dial' ? Math.sin(t * 0.6) * 1.1 + Math.sin(t * 1.3) * 0.4 : 0;

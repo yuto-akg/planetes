@@ -14,6 +14,7 @@ export const damp = (c, t, k, dt) => c + (t - c) * (1 - Math.exp(-k * dt));
 export const angDamp = (c, t, k, dt) => c + Math.atan2(Math.sin(t - c), Math.cos(t - c)) * (1 - Math.exp(-k * dt));
 export const lerp = (a, b, t) => a + (b - a) * t;
 
+const WHITE_LIT = 0.72;
 const SECTOR_X = 0.0196, RATIO = 18 / 60, MID = 0.0215;
 // 分解：部品を本体の軸に沿って一列に並べる（m）。向きは本体ごと傾けて変える
 export const LINE = { Shell: 0.205, Dial: 0.160, SectorP: 0.132, AtomLite: 0.104, Lid: 0.080, Servo: 0.052, Battery: 0.026, Base: 0 };
@@ -69,11 +70,17 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
   };
 
   // 黒の新しい質感（skin: true の本体だけ）。画像は後から読み、届いたら貼り替える
-  const skin = { mats: null, units: [], light: makeSkinLight(), level: 1, on: false };
+  const skin = { make: null, mats: new Map(), area: 0, units: [], light: makeSkinLight(), level: 1, on: false };
   const useSkin = () => {
     if (skin.on) return; skin.on = true; scene.add(skin.light);
-    addSkinUV(src.Shell, false); addSkinUV(src.Base, false); addSkinUV(src.Rotor, true);
-    loadSkin(import.meta.env.BASE_URL, renderer.capabilities.getMaxAnisotropy()).then((m) => { skin.mats = m; skin.units.forEach((u) => u.setColors(u.body, u.dial)); }).catch(() => {});   // 読めなければ今までの質感のまま
+    addSkinUV(src.Shell, false); addSkinUV(src.Base, false); addSkinUV(src.Rotor, true); addSkinUV(src.Lid, false, true); addSkinUV(src.Sector, false, true);
+    loadSkin(import.meta.env.BASE_URL, renderer.capabilities.getMaxAnisotropy()).then((m) => { skin.make = m; skin.units.forEach((u) => u.setColors(u.body, u.dial)); }).catch(() => {});   // 読めなければ今までの質感のまま
+  };
+
+  const skinMat = (part, tag) => {   // 使い回しの本体は、外装・土台・中の部品で同じ素材
+    const id = tag === 'shared' && part !== 'Rotor' ? 'Shell|shared' : `${part}|${tag}`;
+    if (!skin.mats.has(id)) skin.mats.set(id, skin.make[part]());
+    return skin.mats.get(id);
   };
 
   let uid = 0;
@@ -108,11 +115,14 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     const unit = {
       root, movers, body, dial, heading: 0, fade: {},
       setColors(b, d) {
-        unit.body = b; unit.dial = d; unit.fade = {};
+        const was = unit.fade; unit.body = b; unit.dial = d; unit.fade = {};
         meshes.Shell.material = pla('Shell', 'body', b, tag); meshes.Base.material = pla('Base', 'body', b, tag); meshes.Rotor.material = pla('Rotor', 'dial', d, tag);
-        unit.skinned = !!(skinned && skin.mats && b === 'black');
-        if (skinned && skin.mats) { if (b === 'black') { meshes.Shell.material = skin.mats.Shell; meshes.Base.material = skin.mats.Base; } if (d === 'black') meshes.Rotor.material = skin.mats.Rotor; }
+        unit.skinned = !!(skinned && skin.make && b === 'black');
+        if (skinned && skin.make && d === 'black') meshes.Rotor.material = skinMat('Rotor', tag);
         if (full) { meshes.Lid.material = pla('Lid', 'body', b, tag); meshes.Sector.material = pla('Sector', 'body', b, tag); }
+        if (unit.skinned) for (const n of ['Shell', 'Base', 'Lid', 'Sector']) if (meshes[n]) meshes[n].material = skinMat(n, tag);
+        if (unit.skinned && d === 'white') { const m = pla('Rotor', 'dial', d, tag + '|lit'); if (!m.userData.lit) { m.userData.lit = true; m.color.multiplyScalar(WHITE_LIT); } meshes.Rotor.material = m; }   // 光を足した分だけ暗くして、白は今までの見た目を保つ
+        for (const n in was) unit.setFade(n, was[n]);   // 素材が替わっても、薄さはそのまま
       },
       setHeading(h) { unit.heading = h; dialG.rotation.y = h; if (sector) sector.rotation.y = -Math.atan2(Math.sin(h), Math.cos(h)) * RATIO; },
       // a: 0 = 組み立て済み、1 = 完全に分解
@@ -238,8 +248,9 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     v.update(v, v.t, v.paused ? 0 : dt, dt);
     v.camera.updateProjectionMatrix();
     v.group.visible = true;
-    if (skin.on) { const on = !!v.u?.skinned; skin.light.intensity = on ? 1.5 * skin.level : 0; skin.light.shadow.needsUpdate = on && skin.level > 0;
-      if (on) { skin.mats.Shell.bumpScale = 1.6 * skin.level; skin.mats.Rotor.bumpScale = 1.2 * skin.level; } }   // 暗転中は輪郭だけ見せる（後ろの灯りで凹凸が点々と光るのを防ぐ）
+    if (skin.on) { const u = v.u ?? v.b?.unit, k = u?.skinned ? skin.level * (v.skinK ?? 1) : 0, area = v.skinArea ?? 0.07; skin.light.intensity = 1.5 * k; skin.light.shadow.needsUpdate = k > 0;
+      if (k > 0 && area !== skin.area) { skin.area = area; const c = skin.light.shadow.camera; c.left = c.bottom = -area; c.right = c.top = area; c.updateProjectionMatrix(); }   // 影を計算する広さ（m）
+      if (u?.skinned) { const s = skin.mats.get('Shell|shared'), r = skin.mats.get('Rotor|shared'); if (s) s.bumpScale = 1.6 * skin.level; if (r) r.bumpScale = 1.2 * skin.level; } }   // 暗転中は輪郭だけ見せる（後ろの灯りで凹凸が点々と光るのを防ぐ）
     renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true); renderer.render(scene, v.camera);
     v.group.visible = false; v.after?.();
     v.ctx.clearRect(0, 0, w, h); v.ctx.drawImage(gl, 0, H - h, w, h, 0, 0, w, h); v.overlay?.(v, v.ctx, w, h);   // overlay: 寸法線など、絵の上に重ねる線

@@ -32,7 +32,7 @@ export function addLinkScene(kit, canvas, { reduced }) {
     init(v) {
       v.ph = kit.makePhone(); v.flat = new THREE.Group(); v.ph.root.rotation.x = -Math.PI / 2; v.flat.add(v.ph.root);
       v.ps = kit.makeShadow(0.2); v.ps.scale.x = 0.56; v.pg = new THREE.Group(); v.pg.add(v.ps);
-      v.u = kit.makeUnit({ full: true, own: true }); v.sh = kit.makeShadow(); v.sh.material = v.sh.material.clone(); v.sh.position.y = -0.0217; v.h = 0;
+      v.u = kit.makeUnit({ full: true, own: true, skin: true }); v.skinArea = 0.16; v.sh = kit.makeShadow(); v.sh.material = v.sh.material.clone(); v.sh.position.y = -0.0217; v.h = 0;
       v.group.add(v.flat, v.pg, v.u.root, v.sh);
       // スマホの画面に重ねる板：波紋と、流れる 0 と 1
       const c = document.createElement('canvas'); c.width = W * RES; c.height = H * RES; v.g = c.getContext('2d', { willReadFrequently: true }); v.tex = new THREE.CanvasTexture(c); v.tex.colorSpace = THREE.SRGBColorSpace;
