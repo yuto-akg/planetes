@@ -22,10 +22,10 @@ export function blackout(p, t, wide, low) {
 // 照明の切り替え。light(1) がいつもの状態
 export function makeLamps(kit) {
   const T = kit.THREE, l = {};
-  kit.scene.children.forEach((o) => { if (o.isHemisphereLight) l.hemi = o; else if (o.isDirectionalLight) l[o.castShadow ? 'key' : 'rim'] = o; });
+  kit.scene.children.forEach((o) => { if (o.userData.skin) return; if (o.isHemisphereLight) l.hemi = o; else if (o.isDirectionalLight) l[o.castShadow ? 'key' : 'rim'] = o; });
   const pl = new T.PointLight(0xffffff, 0, 0, 2); kit.scene.add(pl);
   return {
-    light(k) { kit.scene.environmentIntensity = 1.8 * k; l.key.intensity = 0.6 * k; l.rim.intensity = 0.7 * k; l.hemi.intensity = 0.45 * k; },
+    light(k) { kit.scene.environmentIntensity = 1.8 * k; l.key.intensity = 0.6 * k; l.rim.intensity = 0.7 * k; l.hemi.intensity = 0.45 * k; kit.skin.level = k; },
     lamp(x, y, z, i) { pl.position.set(x, y, z); pl.intensity = i; },
   };
 }

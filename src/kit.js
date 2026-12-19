@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { makePLA, studioEnvironment } from './materials.js';
+import { addSkinUV, loadSkin, makeSkinLight } from './skin.js';
 import { createAppScreen, numberPlate } from './appscreen.js';
 import { buildServo, buildAtom, buildBattery, screw } from './details.js';
 
@@ -67,9 +68,18 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     return pool.get(id);
   };
 
+  // 黒の新しい質感（skin: true の本体だけ）。画像は後から読み、届いたら貼り替える
+  const skin = { mats: null, units: [], light: makeSkinLight(), level: 1, on: false };
+  const useSkin = () => {
+    if (skin.on) return; skin.on = true; scene.add(skin.light);
+    addSkinUV(src.Shell, false); addSkinUV(src.Base, false); addSkinUV(src.Rotor, true);
+    loadSkin(import.meta.env.BASE_URL, renderer.capabilities.getMaxAnisotropy()).then((m) => { skin.mats = m; skin.units.forEach((u) => u.setColors(u.body, u.dial)); }).catch(() => {});   // 読めなければ今までの質感のまま
+  };
+
   let uid = 0;
   // full: 中の部品まで入れる（分解用） / own: 部品ごとに薄くできる / lite: 大量に並べる用
-  function makeUnit({ body = 'black', dial = 'black', full = false, own = false, lite = false } = {}) {
+  function makeUnit({ body = 'black', dial = 'black', full = false, own = false, lite = false, skin: skinned = false } = {}) {
+    if (skinned) useSkin();
     const tag = own ? `u${++uid}` : 'shared';
     const root = new THREE.Group(), model = new THREE.Group(); root.add(model);
     const movers = {};
@@ -100,6 +110,8 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
       setColors(b, d) {
         unit.body = b; unit.dial = d; unit.fade = {};
         meshes.Shell.material = pla('Shell', 'body', b, tag); meshes.Base.material = pla('Base', 'body', b, tag); meshes.Rotor.material = pla('Rotor', 'dial', d, tag);
+        unit.skinned = !!(skinned && skin.mats && b === 'black');
+        if (skinned && skin.mats) { if (b === 'black') { meshes.Shell.material = skin.mats.Shell; meshes.Base.material = skin.mats.Base; } if (d === 'black') meshes.Rotor.material = skin.mats.Rotor; }
         if (full) { meshes.Lid.material = pla('Lid', 'body', b, tag); meshes.Sector.material = pla('Sector', 'body', b, tag); }
       },
       setHeading(h) { unit.heading = h; dialG.rotation.y = h; if (sector) sector.rotation.y = -Math.atan2(Math.sin(h), Math.cos(h)) * RATIO; },
@@ -119,7 +131,7 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
       },
     };
     if (lite) root.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = false; });   // たくさん並べるとき用：影を計算しない
-    unit.setColors(body, dial); unit.setExplode(0); unit.setHeading(0);
+    unit.setColors(body, dial); unit.setExplode(0); unit.setHeading(0); if (skinned) skin.units.push(unit);
     return unit;
   }
 
@@ -226,6 +238,8 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
     v.update(v, v.t, v.paused ? 0 : dt, dt);
     v.camera.updateProjectionMatrix();
     v.group.visible = true;
+    if (skin.on) { const on = !!v.u?.skinned; skin.light.intensity = on ? 1.5 * skin.level : 0; skin.light.shadow.needsUpdate = on && skin.level > 0;
+      if (on) { skin.mats.Shell.bumpScale = 1.6 * skin.level; skin.mats.Rotor.bumpScale = 1.2 * skin.level; } }   // 暗転中は輪郭だけ見せる（後ろの灯りで凹凸が点々と光るのを防ぐ）
     renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true); renderer.render(scene, v.camera);
     v.group.visible = false; v.after?.();
     v.ctx.clearRect(0, 0, w, h); v.ctx.drawImage(gl, 0, H - h, w, h, 0, 0, w, h); v.overlay?.(v, v.ctx, w, h);   // overlay: 寸法線など、絵の上に重ねる線
@@ -238,7 +252,7 @@ export async function createKit({ maxDpr = 1.75 } = {}) {
   };
   requestAnimationFrame(loop);
 
-  return { THREE, scene, renderer, makeUnit, makePhone, makeShadow, makeBalanced, addView, views, render };
+  return { skin, THREE, scene, renderer, makeUnit, makePhone, makeShadow, makeBalanced, addView, views, render };
 }
 
 // 指やマウスで回す（慣性つき）。home() で正面へ戻る

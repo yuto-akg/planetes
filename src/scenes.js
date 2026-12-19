@@ -32,7 +32,7 @@ export async function initScenes({ reduced }) {
   const heroView = kit.addView({
     canvas: $('#gl-hero'),
     init(v) {
-      v.u = kit.makeUnit(); v.tilt = new kit.THREE.Group(); v.tilt.add(v.u.root); v.group.add(back, front, v.tilt);
+      v.u = kit.makeUnit({ skin: true }); v.tilt = new kit.THREE.Group(); v.tilt.add(v.u.root); v.group.add(back, front, v.tilt);
       v.needle = v.u.movers.Dial.children[0].children.at(-1);
       v.u.root.updateMatrixWorld(true); v.r = 0; v.ys = [9, -9];   // 本体の太さと高さ
       v.u.root.traverse((o) => { const q = o.geometry?.attributes.position; if (q) for (let i = 0; i < q.count; i++) { tmp.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld); v.r = Math.max(v.r, Math.hypot(tmp.x, tmp.z)); v.ys[0] = Math.min(v.ys[0], tmp.y); v.ys[1] = Math.max(v.ys[1], tmp.y); } });
