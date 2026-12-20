@@ -64,7 +64,7 @@
 canvas.view { display: block; width: 100%; height: 100%; }
 
 /* トップ */
-.top { height: 460svh; position: relative; }
+.top { height: 100svh; position: relative; }
 .top-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .top-word {
   position: absolute; left: 0; right: 0; top: 50%; width: max-content; margin: 0 auto; color: var(--fg); white-space: nowrap;
@@ -77,9 +77,8 @@ canvas.view { display: block; width: 100%; height: 100%; }
 .top-word b { font-weight: inherit; }
 .top #gl-hero { background: #000; }
 .top.is-ready #gl-hero { background: none; }
-.top-cue { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; font-size: 14px; line-height: 1.4; color: #a1a1a6; opacity: 0; pointer-events: none; transition: opacity .6s; }
+.top-cue { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; font-size: 14px; line-height: 1.4; color: #6e6e73; opacity: 0; pointer-events: none; transition: opacity .6s; }
 .is-ready .top-cue { opacity: var(--cue, 1); transition: none; }
-.top.is-flat, .top.is-auto { height: 100svh; } .is-auto .top-cue { color: #6e6e73; }
 /* 矢じりだけのカーソル：いつもの矢印から棒を取った形。先の位置と大きさは同じ */
 .tri-cursor { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M1.5 1.5v16.4L13.1 13.1z' fill='%23fff' stroke='%23000' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E") 1 1, default; }
 .is-flat #gl-hero { display: none !important; }
@@ -181,4 +180,4 @@ main section .hl-ctl button, main section .cl button, main section .cl a { point
 /* 未定の区切り */
 .tbd { margin: 4svh auto 0; width: min(var(--max), 100% - 2 * var(--gut)); padding: 26px 0 0; border-top: 2px dashed #b4b4bb; color: var(--sub); font-size: 15px; }
 .tbd b { color: var(--fg); display: block; font-size: 20px; }
-@media (prefers-reduced-motion: reduce) { .reveal { height: 100svh; } .flyout { transition: none; } .top { height: 100svh; } .top-cue { display: none; } .top #gl-hero { background: none; } }
+@media (prefers-reduced-motion: reduce) { .reveal { height: 100svh; } .flyout { transition: none; } .top-cue { display: none; } .top #gl-hero { background: none; } }
