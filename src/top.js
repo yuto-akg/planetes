@@ -6,6 +6,7 @@ const loadScenes = () => import('./scenes.js');   // 3D は後から読み込む
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', String(b === on)));
+const TRY = new URLSearchParams(location.search);
 const clamp01 = gsap.utils.clamp(0, 1);
 
 const COLOR = { black: ['黒', 'Black'], white: ['白', 'White'] };
@@ -62,11 +63,20 @@ export function initTop({ reduced }) {
   const top = $('#hero'), word = $('.top-word'), bar = $('#bar'); let heroP = reduced ? 1 : 0, dark = null, heldAt = 0, litAt = 0, linkDark = false;   // linkDark: 「アプリの針と、本物の針」の黒い場面にいる
   const night = (on) => { if (on !== dark) { dark = on; bar.classList.toggle('on-black', on || linkDark); $('meta[name="theme-color"]')?.setAttribute('content', on ? '#000000' : '#f5f5f7'); } };
   const LIT = 2.256 / 3.6;   // トップの長さ 360svh のうち、光が明けるまでの分。残りは明けた画面のまま止まる
+  // 試し（?auto）：開いたら、ひとりでに始まる。途中でスクロールしたら早回しにして、すぐ先へ進めるようにする
+  const auto = !reduced && TRY.has('auto'), AUTO = +TRY.get('auto') || 5; let hurry = false, tick = () => {};
+  const playHero = () => {
+    if (scrollY > innerHeight * 0.5) { onHero(1); return; }   // ページの途中で開き直したときは、明けた状態にする
+    gsap.ticker.remove(tick); hurry = false; litAt = heldAt = 0; let q = 0, wait = 0.3; S.hero.P = 0; onHero(0); dark = null;
+    tick = (_, ms) => { const dt = Math.min(0.1, ms / 1000); if (document.hidden) return; if (wait > 0 && !hurry) { wait -= dt; return; } q = Math.min(1, q + dt / AUTO * (hurry ? 4 : 1)); onHero(q < 1 ? q * LIT : 1); if (q >= 1) gsap.ticker.remove(tick); };
+    gsap.ticker.add(tick); addEventListener('scroll', () => { hurry = true; }, { once: true });
+  };
+  top.classList.toggle('is-auto', auto); document.documentElement.classList.add('tri-cursor');
   const onHero = (p) => { heroP = p; if (S) S.hero.p = clamp01(p / LIT); bar.classList.toggle('is-clear', p < 1); if (p >= 1) night(false); };
   const drawHero = ({ p, word: w }) => {
     litAt = p > 0.97 ? litAt || performance.now() : 0;
     word.style.setProperty('--s', w.s); word.style.setProperty('--ty', `calc(-50% - ${w.y * 100}svh)`); word.style.setProperty('--m', clamp01((p - 0.86) / 0.11));
-    top.style.setProperty('--cue', clamp01(1 - p / 0.05)); if (heroP < 1) night(p < 0.56);   // 画面の上まで光が届いたら、ヘッダーの文字を黒に
+    top.style.setProperty('--cue', auto ? clamp01((p - 0.97) / 0.03) : clamp01(1 - p / 0.05)); if (heroP < 1) night(p < 0.56);   // 画面の上まで光が届いたら、ヘッダーの文字を黒に
   };
   // 勢いよくスクロールしても、明けた画面を一度見せてから次へ進める（ホイール・トラックパッド）。
   // 光が明けきって 0.9 秒たつか、止めてから 2.5 秒たったら通す
@@ -74,7 +84,7 @@ export function initTop({ reduced }) {
     const end = top.offsetTop + top.offsetHeight - innerHeight, now = performance.now();
     if (!S || reduced || delta <= 0 || target > end + 1) return delta;
     if (target + delta < end) { heldAt = 0; return delta; }
-    heldAt ||= now;
+    heldAt ||= now; if (auto) { hurry = true; return (litAt && now - litAt > 300) || now - heldAt > 2500 ? delta : 0; }
     return (litAt && now - litAt > 900) || now - heldAt > 2500 ? delta : Math.max(0, end - target);
   };
   const STEPS = [0.09, 0.195, 0.315, 0.475, 0.575, 0.88], steps = $$('.reveal-cap li');   // 字幕が替わる位置。link-scene.js の動きに合わせる
@@ -89,7 +99,7 @@ export function initTop({ reduced }) {
   drawReveal(revealP);
   if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top 26px', end: () => `+=${innerHeight * 4.33}`, onToggle: (st) => { linkDark = st.isActive; bar.classList.toggle('on-black', linkDark || !!dark); } });
   if (!reduced) ScrollTrigger.create({ trigger: '#reveal', start: 'top top', end: 'bottom bottom', onUpdate: (st) => drawReveal(pace(st.progress)), onRefresh: (st) => drawReveal(pace(st.progress)) });
-  if (!reduced) ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom bottom', onUpdate: (st) => onHero(st.progress), onRefresh: (st) => onHero(st.progress) });
+  if (auto) { /* 時間で進める（playHero） */ } else if (!reduced) ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom bottom', onUpdate: (st) => onHero(st.progress), onRefresh: (st) => onHero(st.progress) });
   else night(false);
 
   // ---- しくみ：スクロールに合わせてサーボと文字盤が回る ----
@@ -147,7 +157,7 @@ export function initTop({ reduced }) {
   }));
   select('size');
 
-  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; s.gear.onDraw = drawGear; s.gear.p = gearP; s.mod.p = modP; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready');
+  loadScenes().then((m) => m.initScenes({ reduced })).then((s) => { S = s; window.__proto = s; s.hero.onDraw = drawHero; s.gear.onDraw = drawGear; s.gear.p = gearP; s.mod.p = modP; onHero(heroP); drawReveal(revealP); top.classList.add('is-ready'); if (auto) playHero();
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('size')) import('./tune.js').then((m) => m.tuneWord(word, top)); })
     .catch((e) => { console.error('[PLANETES] 3D failed', e); top.classList.add('is-flat'); night(false); ScrollTrigger.refresh(); });   // 3D が使えないときは、明るい画面に文字だけを出す
   return { holdTop };

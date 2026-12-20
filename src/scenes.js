@@ -8,7 +8,7 @@ const TAU = Math.PI * 2, FRONT = 19 * Math.PI / 180;
 const outExpo = (x) => (x >= 1 ? 1 : 1 - 2 ** (-10 * x));
 
 export async function initScenes({ reduced }) {
-  const [kit, word] = await Promise.all([createKit(), makeWord()]), { light, lamp } = makeLamps(kit);
+  const [kit, word] = await Promise.all([createKit(), makeWord()]), { light } = makeLamps(kit);
   const $ = (s) => document.querySelector(s);
 
   // ---- トップ：真っ暗な中で、本体の後ろから光が広がり、輪郭と文字が現れる ----
@@ -43,7 +43,7 @@ export async function initScenes({ reduced }) {
       const p = hero.P, w = v.canvas.width, h = v.canvas.height, asp = w / h, e = smooth(0, 0.8, p), b = blackout(p, t, clamp(asp / 1.6, 0.45, 1.1), fit.word);
       const fade = smooth(0.95, 1, p); back.visible = fade < 1; front.visible = b.u.uVeil > 0;
       set({ ...b.u, uRes: [w, h], uT: t % 100, uInk: 1, uFade: fade, uWord: [0, b.word.y, wordEl.offsetWidth / pin.clientHeight * TW / TEXT_W * b.word.s, 0] });
-      light(b.light); lamp(...b.back); v.needle.material.emissiveIntensity = 0.02 * b.light;
+      light(b.light, b.front, b.pos); v.needle.material.emissiveIntensity = 0.02 * b.light;
       const a = reduced ? 0.6 : t * 0.55;
       v.tilt.rotation.set(0.1, 0, lerp(-0.2, -0.12, e)); v.tilt.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.0015;
       v.u.root.rotation.y = a; v.u.setHeading(-a + (reduced ? 0 : Math.sin(t * 0.5) * 0.5));
@@ -51,7 +51,7 @@ export async function initScenes({ reduced }) {
       hero.onDraw?.({ p, word: b.word });
     },
   });
-  heroView.after = () => { light(1); lamp(0, 0, 0.2, 0); };   // ほかの場面は、いつもの照明に戻す
+  heroView.after = () => { light(1); };   // ほかの場面は、いつもの照明に戻す
 
   // ---- ハイライト ----
   const hl = [];

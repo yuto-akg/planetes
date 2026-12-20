@@ -26,7 +26,7 @@ stage.addEventListener('contextmenu', (e) => e.preventDefault());
 const STILL = { s: 1, y: -0.25 }, LOW = [0.42, 0.265, -0.1];   // 最後の構え（高さ・距離・画面上のずらし）
 
 // 2 番の流れ（11 番でも使う）
-const blackout = (c) => { const b = dawnFromDark(c.p, c.t, c.wide); c.word = b.word; set(b.u); light(b.light); lamp(...b.back); };
+const blackout = (c) => { const b = dawnFromDark(c.p, c.t, c.wide); c.word = b.word; set(b.u); light(b.light, b.front, b.pos); };
 
 // ---- 案：[名前, 説明, 暗く始まるか, 最初の案内, 動き] ----
 // c.S(a, b) はスクロールの a〜b で 0→1。c.f は触った位置（触っていないときは、ひとりでに動く）
