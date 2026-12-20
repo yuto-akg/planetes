@@ -18,19 +18,16 @@
 .flyout > * { width: min(var(--max), 100% - 2 * var(--gut)); margin-inline: auto; }
 .flyout-head { color: var(--sub); font: 400 13px/1.4 var(--latin); letter-spacing: 0; }
 .flyout ul { list-style: none; margin-block: 0; padding: 0; } .flyout { max-height: calc(100svh - 52px); overflow-y: auto; }
-.flyout .mk-item, .is-soon > span, .flyout .mk-kind { display: inline-flex; align-items: center; padding: 6px 0; border: 0; background: none; font: 600 27px/1.2 var(--latin); letter-spacing: -.015em; word-spacing: .14em; text-align: left; text-decoration: none; white-space: nowrap; color: var(--fg); cursor: pointer; transition: color .2s; }
-.is-soon > span { color: #a1a1a6; cursor: default; } .flyout small { font-size: 14px; font-weight: 500; letter-spacing: 0; word-spacing: 0; margin-left: 10px; color: #86868b; }
-.flyout .mk-item.is-dim, .flyout .mk-kind.is-dim { color: #a1a1a6; } .on-black .flyout .mk-item.is-dim, .on-black .flyout .mk-kind.is-dim { color: #636368; }
-/* 左に Mark の一覧、右に Mark 1 の種類。右が開くと下の余白行だけが伸び、左の行は動かない */
-.mk-list { display: grid; grid-template-columns: max-content 1fr; grid-template-rows: repeat(4, auto) 1fr; column-gap: clamp(56px, 9vw, 130px); padding-top: 12px !important; justify-items: start; }
-.mk-list > li { grid-column: 1; } .mk-list > .mk-one { display: contents; } .mk-head { grid-column: 1; grid-row: 3; display: flex; align-items: center; } .mk-list > li:last-child { grid-row: 4; }
+.flyout :is(.mk-item, .mk-soon, .mk-kind) { display: inline-flex; align-items: center; padding: 6px 0; font: 600 27px/1.2 var(--latin); letter-spacing: -.015em; word-spacing: .14em; text-decoration: none; white-space: nowrap; color: var(--fg); transition: color .2s; }
+/* 押せない名前は薄く。ほかに合わせたものがあれば、さらに薄く */
+.flyout .mk-soon { color: #8a8a90; cursor: default; } .flyout small { font-size: 14px; font-weight: 500; letter-spacing: 0; word-spacing: 0; margin-left: 10px; color: inherit; }
+.flyout :is(.mk-item, .mk-kind, .mk-soon).is-dim { color: #a1a1a6; } .on-black .flyout :is(.mk-item, .mk-kind, .mk-soon).is-dim { color: #636368; }
+/* 左が完成、右が構想 */
+.mk-list { display: grid; grid-template-columns: max-content max-content; column-gap: clamp(90px, 15vw, 220px); }
+.mk-group { margin: 0 0 8px; color: var(--sub); font: 400 13px/1.4 var(--ja); } .mk-one { display: flex; align-items: center; } .flyout .mk-under .mk-kind { font-size: 17px; font-weight: 500; padding: 2px 0 10px; }
+.mk-all { margin-top: 30px !important; } .mk-all a { font: 600 15px/1.4 var(--latin); text-underline-offset: 5px; color: var(--fg); } .mk-all a[lang="ja"] { font-family: var(--ja); }
 /* 針は、正三角形より少しだけ先が長い小さな三角形。その場で回る */
-.mk-toggle { border: 0; background: none; margin: 0 0 0 4px; padding: 8px; line-height: 0; cursor: pointer; }
-.mk-needle { width: 28px; height: 28px; } .mk-needle path { fill: var(--needle); }
-.mk-sub { grid-column: 2; grid-row: 1 / -1; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .4s cubic-bezier(.3, .7, .2, 1), opacity .25s; }
-.mk-sub > div { overflow: hidden; min-height: 0; } .is-open > .mk-sub { grid-template-rows: 1fr; opacity: 1; }
-.flyout .mk-kind { word-spacing: .2em; font-size: 22px; padding: 7px 0; }
-.flyout-note { color: var(--sub); font-size: 13px; line-height: 1.5; letter-spacing: 0; margin: 10px 0 0; }
+.mk-needle { width: 28px; height: 28px; margin-left: 12px; } .mk-needle path { fill: var(--needle); }
 .flyout-more { display: none; }
 /* 合わせた項目だけ濃く、ほかは薄く。ロゴも同じ（押せることが伝わるように）。今いる場所は濃いまま */
 .bar { --dim: #a1a1a6; } .bar.on-black { --dim: #6e6e73; }
@@ -57,8 +54,8 @@
   .bar { gap: 8px; padding: 0 8px 0 16px; } .bar-logo { font-size: 15px; }
   .bar-nav { display: flex; gap: 0; } .bar-nav > a { display: none; } .bar-mark > button { padding: 18px 8px; }
   .lang-btn { padding: 14px 8px; } .lang-menu { right: 4px; } .flyout { padding: 24px 0 34px; }
-  /* スマホ：Mark 1 のすぐ下に開く */
-  .mk-list { display: block; } .mk-list > .mk-one { display: block; } .mk-sub > div { padding-left: 18px; } .mk-sub .flyout-note { padding-bottom: 14px; } .flyout .mk-kind { font-size: 19px; padding: 9px 0; }
+  /* スマホ：完成の下に構想を並べる */
+  .mk-list { grid-template-columns: 1fr; row-gap: 22px; } .flyout :is(.mk-item, .mk-soon) { font-size: 24px; } .mk-all { margin-top: 20px !important; }
   .flyout-more { display: flex; gap: 8px 18px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); } .flyout-more a { text-decoration: none; padding: 8px 0; }
 }
 canvas.view { display: block; width: 100%; height: 100%; }

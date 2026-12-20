@@ -29,7 +29,7 @@ export function initBar({ reduced }) {
 
   // ---- Mark の一覧：カーソルで開く。タップとキーボードでも開く ----
   const mk = $('#bar-mark'), mb = $('button', mk), marks = initMarks($('#flyout'), { reduced }); let timer;
-  const open = (v) => { clearTimeout(timer); mk.classList.toggle('is-open', v); mb.setAttribute('aria-expanded', String(v)); if (!v) marks.close(); };
+  const open = (v) => { clearTimeout(timer); mk.classList.toggle('is-open', v); mb.setAttribute('aria-expanded', String(v)); if (v) marks.open(); else marks.close(); };
   let byMouse = false;
   mk.addEventListener('pointerenter', (e) => { byMouse = e.pointerType === 'mouse'; if (byMouse) open(true); });
   mk.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { byMouse = false; timer = setTimeout(() => open(false), 180); } });

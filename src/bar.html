@@ -4,28 +4,26 @@
     <div class="bar-mark" id="bar-mark">
       <button type="button" aria-expanded="false" aria-controls="flyout" lang="en">Mark</button>
       <div class="flyout" id="flyout" data-lenis-prevent>
-        <p class="flyout-head" lang="en" data-tja="Mark を見る">Explore Mark</p>
-        <ul class="mk-list" lang="en">
-          <li><a class="mk-item" href="{{home}}#marks" lang="en" data-tja="すべての Mark">Explore All Marks</a></li>
-          <li class="is-soon"><span>Mark 2 <small lang="en" data-tja="準備中">Coming Soon</small></span></li>
-          <li class="mk-one">
-            <div class="mk-head"><a class="mk-item" href="{{mark1}}#top">Mark 1</a><button type="button" class="mk-toggle" aria-label="Mark 1 の種類" aria-expanded="false" aria-controls="mk-sub"><svg class="mk-needle" viewBox="-14 -14 28 28" aria-hidden="true"><path d="M6.67 0-3.33 5.25v-10.5z"/></svg></button></div>
-            <!-- Stone から先は構想の枠だけ。選べるが、どこにも移動しない（ページができたら button を a に替える） -->
-            <div class="mk-sub" id="mk-sub"><div>
-              <ul>
-                <li><a class="mk-kind" href="{{mark1}}#closer">Mark 1 <small>Black / White</small></a></li>
-                <li><button type="button" class="mk-kind" aria-pressed="false">Mark 1 Stone</button></li>
-                <li><button type="button" class="mk-kind" aria-pressed="false">Mark 1 Wood</button></li>
-                <li><button type="button" class="mk-kind" aria-pressed="false">Mark 1 Matrix</button></li>
-                <li><button type="button" class="mk-kind" aria-pressed="false">Mark 1 Deep Sea</button></li>
-                <li><button type="button" class="mk-kind" aria-pressed="false">Mark 1 ASTRA</button></li>
-                <li><button type="button" class="mk-kind" aria-pressed="false">Mark 1 Quantum World</button></li>
-              </ul>
-              <p class="flyout-note" lang="ja" data-en="From Stone on, these are ideas for the future. Not made yet.">Stone から先は、これからの構想です。実物はまだありません。</p>
-            </div></div>
-          </li>
-          <li><a class="mk-item" href="./mark0">Mark 0</a></li>
-        </ul>
+        <!-- 番号は、実物が完成した順。完成したら、構想から左へ移す。まだページがない名前は、押せない文字だけ -->
+        <div class="mk-list" lang="en">
+          <div><p class="mk-group" lang="ja" data-en="Completed">完成</p>
+            <ul>
+              <li class="mk-one"><a class="mk-item" href="{{mark1}}#top">Mark 1</a><svg class="mk-needle" viewBox="-14 -14 28 28" aria-hidden="true"><path d="M6.67 0-3.33 5.25v-10.5z"/></svg></li>
+              <li class="mk-under"><a class="mk-kind" href="{{mark1}}#closer">Black / White</a></li>
+              <li><a class="mk-item" href="./mark0">Mark 0</a></li>
+            </ul></div>
+          <div><p class="mk-group" lang="ja" data-en="Ideas">構想</p>
+            <ul>
+              <li><span class="mk-soon">Mark 2 <small lang="en" data-tja="準備中">Coming Soon</small></span></li>
+              <li><a class="mk-item mk-vin" href="./vinctus">VINCTUS</a></li>
+              <li><span class="mk-soon">Stone</span></li>
+              <li><span class="mk-soon">Wood</span></li>
+              <li><span class="mk-soon">Deep Sea</span></li>
+              <li><span class="mk-soon">ASTRA</span></li>
+              <li><span class="mk-soon">Quantum World</span></li>
+            </ul></div>
+        </div>
+        <p class="mk-all"><a href="{{home}}#marks" lang="en" data-tja="すべての Mark を見る">Explore All Marks</a></p>
         <div class="flyout-more" lang="en"><a href="./">PLANETES</a><a href="{{mark1}}#app" lang="en" data-tja="アプリ">App</a><a href="{{home}}#journal" lang="en" data-tja="記録">Journal</a><a href="./gallery" lang="en" data-tja="ギャラリー">Gallery</a><a href="{{home}}#research" lang="en" data-tja="研究">Research</a></div>
       </div>
     </div>
